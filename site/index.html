@@ -105,14 +105,37 @@ textarea { min-height: 64px; resize: vertical }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-size: .84rem; z-index: 20 }
 .back { display: none } @media (max-width: 979px) { .back { display: inline-block } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+/* 로그인(시연용 역할 버튼) */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px }
+.login .card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: min(100%, 520px); display: flex; flex-direction: column; gap: 14px }
+.login h1 { margin: 0; font-size: 1.3rem } .login p { margin: 0; color: var(--ink-2); font-size: .85rem }
+.accounts { display: grid; gap: 8px; grid-template-columns: 1fr }
+@media (min-width: 520px) { .accounts { grid-template-columns: 1fr 1fr } .accounts .all { grid-column: 1 / 3 } }
+.acct { text-align: left; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 8px; padding: 12px 14px; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px }
+.acct:hover { border-color: var(--ink) } .acct b { font-size: .95rem } .acct span { font-size: .76rem; color: var(--ink-2) }
+.acct:disabled { opacity: .5; cursor: wait }
+.who { font-size: .8rem; display: flex; gap: 8px; align-items: center } .who b { font-weight: 600 }
+.linkbtn { border: 0; background: none; color: var(--accent); font: inherit; font-size: .78rem; cursor: pointer; padding: 0; text-decoration: underline }
+.badge-v0 { font-size: .68rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--ink-2); margin-left: 6px; vertical-align: middle }
+[hidden] { display: none !important }
 </style>
 
-<div class="wrap">
+<div class="login" id="login" hidden>
+  <div class="card">
+    <h1>러닝메이트랩 제안 데스크 <span class="badge-v0">v0 초기 기능 버전</span></h1>
+    <p>시연용 화면입니다. 실제 계정 없이 역할을 골라 들어갑니다. 고른 역할에 따라 보이는 화면과 할 수 있는 일이 달라집니다.</p>
+    <div class="accounts" id="accounts"></div>
+    <p class="note">역할 선택은 본인 확인을 하지 않습니다. 보안 장치가 아니라 화면 구분용입니다.</p>
+  </div>
+</div>
+
+<div class="wrap" id="main" hidden>
   <header class="top">
-    <div class="brand"><h1>러닝메이트랩 제안 데스크</h1><small>추천 공고 → 대표 결정 → 담당자 업무 → 발주처 문의·답변 (시연판)</small></div>
+    <div class="brand"><h1>러닝메이트랩 제안 데스크 <span class="badge-v0">v0</span></h1><small>추천 공고 → 대표 결정 → 담당자 업무 → 발주처 문의·답변 (시연판)</small></div>
     <div class="roles">
-      <label for="role-seg">보는 사람</label>
-      <div class="seg" id="role-seg" role="group" aria-label="보는 사람"></div>
+      <span class="who"><span>로그인:</span><b id="who-name"></b><button class="linkbtn" id="logout">역할 바꾸기</button></span>
+      <label for="role-seg" id="role-label">보는 화면</label>
+      <div class="seg" id="role-seg" role="group" aria-label="보는 화면"></div>
       <span class="sync"><span class="dot" id="sync-dot"></span><span id="sync-txt">공유 저장소 연결 중…</span></span>
     </div>
   </header>
@@ -127,15 +150,30 @@ textarea { min-height: 64px; resize: vertical }
     </div>
     <div class="panel" id="detail-panel"><div class="empty">왼쪽에서 공고를 고르면 프로젝트 요약이 보입니다.</div></div>
   </div>
-  <p class="note">공개된 나라장터 공고와 그로부터 자동 추출한 내용만 담았습니다. 회사 내부 자료(이력서·실적 원문)는 들어 있지 않습니다. 실제 운영은 사내 웹앱으로 옮길 예정입니다.</p>
+  <p class="note">공개된 나라장터 공고와 그로부터 자동 추출한 내용만 담았습니다. 회사 내부 자료(이력서·실적 원문)는 들어 있지 않습니다. 초기 기능 우선 버전(v0)이며 화면 구조(IA)는 이후 전면 수정합니다.</p>
 </div>
 
-<script>
+<script type="module">
 "use strict";
-const PERSONAS = { ceo: "대표", biz: "사업운영팀 매니저", edu: "교육기획팀장", admin: "경영지원팀장" };
+// ---------- 역할(시연용 계정) — 화면·권한은 여기서만 정합니다 ----------
+// persona: 화면에서 쓰는 담당자 구분(백엔드 site_export의 ceo·biz·edu·admin과 같음). 통합(all)은 모든 화면을 바꿔 보고 모든 일을 할 수 있습니다.
+const ACCOUNTS = {
+  ceo:   { label: "대표",       persona: "ceo",   desc: "참여 결정 · 수치 확인" },
+  biz:   { label: "제안담당자", persona: "biz",   desc: "제안서 작성 · 발주처 질의 발송 · 업무 총괄" },
+  edu:   { label: "교육기획",   persona: "edu",   desc: "커리큘럼 · 강사 구성" },
+  admin: { label: "사업운영",   persona: "admin", desc: "제출서류 · 증빙 · 인력 자료" },
+  all:   { label: "통합",       persona: null,    desc: "모든 화면 보기 · 모든 권한 (관리·시연용)" },
+};
+const PERSONAS = { ceo: "대표", biz: "제안담당자", edu: "교육기획", admin: "사업운영" };
 const AGENTS = { biz: "A07 제안서 작성 + 질의", edu: "A05 커리큘럼", admin: "A06 증빙·서류", ceo: "STEP 06 수치 확인" };
-const S = { data: null, sel: null, tab: "summary", role: "ceo", filter: "all", db: null, user: null, meId: null,
+const PREFIX = "proposal_";  // 백엔드 firestore_sync의 컬렉션 접두어
+const S = { data: null, sel: null, tab: "summary", role: "ceo", account: null, filter: "all", db: null,
   decisions: {}, tasks: {}, inquiries: {}, sync: "loading", drafts: {} };
+const isAll = () => S.account === "all";
+const canDecide = () => isAll() || S.account === "ceo";
+const canTask = p => isAll() || S.account === p || S.account === "biz";
+const canInquiry = () => isAll() || S.account === "biz";
+const me = () => ACCOUNTS[S.account]?.label || "";
 
 // ---------- 작은 도우미 ----------
 function el(tag, attrs, ...kids) {
@@ -268,12 +306,11 @@ function decisionBox(it, d) {
   const box = el("div", { class: "decision" }, el("h3", { style: "margin:0", text: "대표 결정 — 이 사업에 제안서를 쓸까요?" }));
   if (dec) {
     box.append(el("div", { class: "stamp" }, el("div", { class: "mark" + (dec.value === "참여" ? "" : " no"), text: dec.value }),
-      el("div", {}, el("div", { text: `${new Date(dec.at).toLocaleString("ko-KR")} · ` }, el("b", { "data-uid": dec.by || "", text: "대표" })),
+      el("div", {}, el("div", { text: `${new Date(dec.at).toLocaleString("ko-KR")} · ` }, el("b", { text: dec.by || "대표" })),
         dec.reason ? el("div", { class: "note", text: "사유: " + dec.reason }) : null,
         dec.value === "참여" ? el("div", { class: "note", text: "담당자 3명에게 STEP 04 업무가 전달됐습니다. '담당자 업무' 탭에서 확인하세요." }) : null)));
-    resolveNames(box);
   }
-  if (S.role !== "ceo") { box.append(el("p", { class: "note", text: dec ? "결정은 대표만 바꿀 수 있습니다." : "대표의 결정을 기다리는 중입니다. (위 '보는 사람'에서 대표로 바꾸면 결정 화면이 보입니다)" })); return box }
+  if (!canDecide()) { box.append(el("p", { class: "note", text: dec ? "결정은 대표만 바꿀 수 있습니다." : "대표의 결정을 기다리는 중입니다. (대표 또는 통합 역할로 들어오면 결정할 수 있습니다)" })); return box }
   const ta = el("textarea", { id: "reason-" + k, placeholder: "사유 (예: 부산 본점 요건 충족 확인, 정량 실적 6건 이상)" });
   ta.value = S.drafts[k] || ""; ta.addEventListener("input", () => S.drafts[k] = ta.value);
   const btns = el("div", { class: "btns" });
@@ -281,13 +318,13 @@ function decisionBox(it, d) {
     btns.append(el("button", { class: cls, disabled: !canWrite(), onclick: () => decide(it, d, v, ta.value.trim()) }, dec ? `${v}로 바꾸기` : v));
   box.append(ta, btns);
   if (!canWrite()) box.append(el("p", { class: "note", text: "공유 저장소에 연결되지 않아 결정을 저장할 수 없습니다." }));
-  else box.append(el("p", { class: "note", text: "참여로 정하면 교육기획팀장·경영지원팀장·사업운영팀 매니저에게 담당 업무가 나눠집니다." }));
+  else box.append(el("p", { class: "note", text: "참여로 정하면 교육기획·사업운영·제안담당자에게 담당 업무가 나눠집니다." }));
   return box;
 }
 
 async function decide(it, d, value, reason) {
   const k = key(it.id);
-  await queued("decisions/" + k, () => S.db.doc("decisions/" + k).set({ notice: it.id, value, reason, by: S.meId || "", at: new Date().toISOString() }));
+  await queued("decisions/" + k, () => S.db.doc("decisions/" + k).set({ notice: it.id, value, reason, by: me(), at: new Date().toISOString() }));
   if (value === "참여" && !S.tasks[k]) await queued("tasks/" + k, () => S.db.doc("tasks/" + k).set({ notice: it.id, items: d.tasks.map(t => ({ ...t })) }));
   delete S.drafts[k]; toast(value === "참여" ? "참여로 정했습니다. 담당자 업무를 나눴습니다." : `${value}로 기록했습니다.`);
 }
@@ -306,7 +343,7 @@ function tasksView(wrap, it, d) {
       el("h4", {}, el("span", { text: PERSONAS[p] }), el("span", { class: "agent", text: AGENTS[p] })),
       el("span", { class: "note", text: `${mine.filter(t => t.status === "done").length}/${mine.length} 완료` + (S.role === p ? " · 내 업무" : "") }));
     for (const t of mine) {
-      const can = !!doc && canWrite() && (S.role === p || S.role === "biz");
+      const can = !!doc && canWrite() && canTask(p);
       const cb = el("input", { type: "checkbox", id: `t-${k}-${t.id}`, "aria-label": t.title + " 완료", disabled: !can });
       cb.checked = t.status === "done"; cb.addEventListener("change", () => setTask(it, t.id, cb.checked ? "done" : "todo"));
       col.append(el("div", { class: "task" + (t.status === "done" ? " done" : "") + (t.origin?.startsWith("inquiry") && t.status !== "done" ? " new" : "") },
@@ -321,7 +358,7 @@ function tasksView(wrap, it, d) {
 }
 async function setTask(it, tid, status) {
   const k = key(it.id), doc = S.tasks[k]; if (!doc) return;
-  const items = doc.items.map(t => t.id === tid ? { ...t, status, by: S.meId || "", at: new Date().toISOString() } : t);
+  const items = doc.items.map(t => t.id === tid ? { ...t, status, by: me(), at: new Date().toISOString() } : t);
   await queued("tasks/" + k, () => S.db.doc("tasks/" + k).set({ ...doc, items }));
 }
 
@@ -330,11 +367,11 @@ function inquiryView(wrap, it, d) {
   const k = key(it.id), dec = S.decisions[k], doc = S.inquiries[k] || { items: [] };
   const go = dec?.value === "참여" && !!S.tasks[k];
   wrap.append(el("p", { class: "note", text: (d.inquiry?.deadline ? `질의 마감 ${d.inquiry.deadline}. ` : "") +
-    "질의는 사업운영팀 매니저가 직접 보냅니다. 답변을 입력하면 걸린 내용에 따라 교육기획팀장·경영지원팀장의 업무에도 추가됩니다." +
+    "질의는 제안담당자가 직접 보냅니다. 답변을 입력하면 걸린 내용에 따라 교육기획·사업운영의 업무에도 추가됩니다." +
     (go ? "" : " (대표가 참여로 정한 뒤에 입력할 수 있습니다)") }));
   for (const q of d.questions) {
     const rec = doc.items.find(x => x.qid === q.id) || {};
-    const can = go && canWrite() && S.role === "biz";
+    const can = go && canWrite() && canInquiry();
     const box = el("div", { class: "q" }, el("div", { class: "qh" }, el("b", { text: q.id }), el("span", { class: "chip" + (q.priority === "높음" ? " warn" : ""), text: q.priority }),
       el("span", { class: "chip", text: q.type }), el("span", { class: "note", text: "전달: " + q.route.map(r => PERSONAS[r]).join(" · ") })),
       el("div", { class: "note", text: q.why }), el("div", { class: "draft", text: q.draft }), q.to ? el("div", { class: "note", text: "수신: " + q.to }) : null);
@@ -342,7 +379,7 @@ function inquiryView(wrap, it, d) {
     if (rec.answer) box.append(el("div", { class: "ans" }, el("b", { text: "발주처 답변 " }), el("span", { class: "note", text: new Date(rec.answeredAt).toLocaleString("ko-KR") }), el("div", { text: rec.answer })));
     if (can && !rec.answer) {
       const btns = el("div", { class: "btns", style: "display:flex;gap:8px;flex-wrap:wrap" });
-      if (!rec.sentAt) btns.append(el("button", { class: "btn", onclick: () => saveInquiry(it, d, q, { sentAt: new Date().toISOString(), sentBy: S.meId || "" }) }, "발송했다고 표시"));
+      if (!rec.sentAt) btns.append(el("button", { class: "btn", onclick: () => saveInquiry(it, d, q, { sentAt: new Date().toISOString(), sentBy: me() }) }, "발송했다고 표시"));
       const ta = el("textarea", { id: `ans-${k}-${q.id}`, placeholder: "발주처 답변을 붙여 넣으세요" });
       ta.value = S.drafts[`a:${k}:${q.id}`] || ""; ta.addEventListener("input", () => S.drafts[`a:${k}:${q.id}`] = ta.value);
       btns.append(el("button", { class: "btn primary", onclick: () => { if (!ta.value.trim()) { toast("답변 내용을 입력해 주세요."); return } answer(it, d, q, ta.value.trim()) } }, "답변 저장·담당자 전달"));
@@ -358,7 +395,7 @@ async function saveInquiry(it, d, q, patch) {
 }
 async function answer(it, d, q, text) {
   const k = key(it.id);
-  await saveInquiry(it, d, q, { answer: text, answeredAt: new Date().toISOString(), answeredBy: S.meId || "" });
+  await saveInquiry(it, d, q, { answer: text, answeredAt: new Date().toISOString(), answeredBy: me() });
   const doc = S.tasks[k]; if (doc) {
     const add = q.route.filter(p => !doc.items.some(t => t.id === `${p}-${q.id}`)).map(p => ({ id: `${p}-${q.id}`, persona: p,
       title: `발주처 답변 반영: ${q.id} ${q.type}`, detail: text, basis: [q.draft], status: "todo", origin: "inquiry:" + q.id }));
@@ -368,51 +405,112 @@ async function answer(it, d, q, text) {
   toast(`답변을 저장하고 ${q.route.map(r => PERSONAS[r]).join("·")}에게 전달했습니다.`);
 }
 
-// ---------- 사람 이름 (id만 저장, 화면에서 이름으로) ----------
-async function resolveNames(root) {
-  if (!S.user) return; const els = [...root.querySelectorAll("[data-uid]")].filter(e => e.dataset.uid); if (!els.length) return;
-  const ps = await S.user.profiles(els.map(e => e.dataset.uid));
-  for (const e of els) e.textContent = (ps[e.dataset.uid]?.name || "대표") + (ps[e.dataset.uid]?.isMe ? " (나)" : "");
-}
-
 // ---------- 역할 ----------
 function renderRoles() {
   const seg = document.getElementById("role-seg"); seg.replaceChildren();
+  document.getElementById("who-name").textContent = me();
+  // 통합만 다른 담당자 화면으로 바꿔 볼 수 있음. 나머지는 자기 화면 고정
+  const show = isAll();
+  seg.hidden = !show; document.getElementById("role-label").hidden = !show;
+  if (!show) return;
   for (const [k, v] of Object.entries(PERSONAS)) seg.append(el("button", { "aria-pressed": String(S.role === k),
     onclick: () => { S.role = k; store.set("role", k); renderRoles(); renderDetail() } }, v));
 }
 function setSync(s, msg) { S.sync = s; document.getElementById("sync-dot").className = "dot" + (s === "on" ? " on" : s === "off" ? " off" : "");
   document.getElementById("sync-txt").textContent = msg; if (S.data) renderDetail() }
 
-// ---------- 시작 ----------
+// ---------- Firebase (Hosting의 /__/firebase/init.json으로 설정을 받음) ----------
+const V = "https://www.gstatic.com/firebasejs/11.10.0/";
+let FB = null;
+async function firebase() {
+  if (FB) return FB;
+  const { initializeApp } = await import(V + "firebase-app.js");
+  const A = await import(V + "firebase-auth.js");
+  const F = await import(V + "firebase-firestore.js");
+  const config = await (await fetch("/__/firebase/init.json")).json();
+  if (!["localhost", "127.0.0.1"].includes(location.hostname)) config.authDomain = location.host;
+  const app = initializeApp(config);
+  FB = { A, F, auth: A.getAuth(app), db: F.getFirestore(app) };
+  return FB;
+}
+
+// ---------- 로그인 (시연용 역할 버튼, 익명 로그인) ----------
+function showLogin(msg) {
+  document.getElementById("main").hidden = true; document.getElementById("login").hidden = false;
+  const box = document.getElementById("accounts"); box.replaceChildren();
+  for (const [k, a] of Object.entries(ACCOUNTS))
+    box.append(el("button", { class: "acct" + (k === "all" ? " all" : ""), onclick: e => login(k, e.currentTarget) }, el("b", { text: a.label }), el("span", { text: a.desc })));
+  if (msg) toast(msg);
+}
+async function login(account, btn) {
+  document.querySelectorAll(".acct").forEach(b => b.disabled = true);
+  try {
+    const { A, auth } = await firebase();
+    if (!auth.currentUser) await A.signInAnonymously(auth);
+    store.set("account", account);
+    S.account = account; S.role = ACCOUNTS[account].persona || (PERSONAS[store.get("role")] ? store.get("role") : "ceo");
+    await boot();
+  } catch (e) {
+    document.querySelectorAll(".acct").forEach(b => b.disabled = false);
+    toast("들어가지 못했습니다: " + (e.code || e.message));
+  }
+}
+async function logout() {
+  store.set("account", ""); S.account = null;
+  for (const u of S.unsubs || []) u(); S.unsubs = [];
+  showLogin();
+}
+
+// ---------- 데이터 ----------
 function fromHash() { const m = location.hash.match(/^#n-(.+)$/); if (!m || !S.data) return; const it = S.data.list.find(x => key(x.id) === m[1]); if (it && it.id !== S.sel) { S.sel = it.id; S.tab = store.get("tab:" + it.id) || "summary"; renderList(); renderDetail() } }
-async function start() {
-  S.role = PERSONAS[store.get("role")] ? store.get("role") : "ceo"; S.filter = store.get("filter") || "all";
+async function loadData() {
+  const { F, db } = await firebase();
+  const [sum, det] = await Promise.all([F.getDoc(F.doc(db, PREFIX + "site", "summary")), F.getDocs(F.collection(db, PREFIX + "site_details"))]);
+  if (!sum.exists()) throw new Error("공고 목록(proposal_site/summary)이 아직 없습니다");
+  const details = {}; det.forEach(d => { const v = d.data(); details[v.id || d.id] = v });
+  return { ...sum.data(), details };
+}
+async function boot() {
+  document.getElementById("login").hidden = true; document.getElementById("main").hidden = false;
+  S.filter = store.get("filter") || "all";
   renderRoles(); renderFilters();
-  try { const r = await fetch("site_data.json"); S.data = await r.json() } catch (e) {
-    document.getElementById("list").replaceChildren(el("li", { class: "empty", text: "공고 데이터를 불러오지 못했습니다. 페이지를 새로 고쳐 주세요." })); return }
+  document.getElementById("list").replaceChildren(el("li", { class: "empty", text: "공고 목록을 불러오는 중…" }));
+  try { S.data = await loadData() } catch (e) {
+    document.getElementById("list").replaceChildren(el("li", { class: "empty", text: "공고 데이터를 불러오지 못했습니다: " + (e.code || e.message) })); return }
   renderList(); fromHash();
   if (!S.sel && matchMedia("(min-width: 980px)").matches) { const first = S.data.list.find(x => x.has_detail); if (first) { S.sel = first.id; renderList(); renderDetail() } }
-  addEventListener("hashchange", fromHash);
   connect();
 }
 async function connect() {
-  const c = window.claude;
-  if (!c?.use) { setSync("off", "공유 저장소 없음 · 읽기 전용"); return }
-  const [db, user] = await Promise.all([c.use("db"), c.use("user")]);
-  S.user = user; S.meId = user ? await user.id() : null;
-  if (!db) { setSync("off", "공유 저장소 없음 · 읽기 전용"); return }
-  S.db = db;
+  const { F, db } = await firebase();
+  // 기존 화면 코드가 쓰는 모양(S.db.doc(경로).set(값))을 Firestore에 맞춤. 경로 앞에 proposal_를 붙임
+  S.db = { doc: path => ({ set: data => F.setDoc(F.doc(db, PREFIX + path), data) }) };
+  for (const u of S.unsubs || []) u(); S.unsubs = [];
   const pending = new Set(["decisions", "tasks", "inquiries"]);
-  const timer = setTimeout(() => { if (pending.size) setSync("off", "공유 저장소에 아직 연결되지 않음 · 읽기 전용") }, 10000);
+  setSync("loading", "공유 저장소 연결 중…");
   for (const col of ["decisions", "tasks", "inquiries"]) {
-    db.collection(col).onSnapshot(snap => {
-      const m = {}; for (const doc of snap.docs) m[doc.id] = doc.data(); S[col] = m;
+    S.unsubs.push(F.onSnapshot(F.collection(db, PREFIX + col), { includeMetadataChanges: true }, snap => {
+      const m = {}; snap.forEach(doc => m[doc.id] = doc.data()); S[col] = m;
       if (!snap.metadata.fromCache) pending.delete(col);
-      if (!pending.size) { clearTimeout(timer); if (S.sync !== "on") setSync("on", "공유 저장소 연결됨"); }
+      if (!pending.size && S.sync !== "on") setSync("on", "공유 저장소 연결됨");
       renderList(); renderDetail();
-    }, err => { clearTimeout(timer); setSync("off", "공유 저장소 오류(" + err.code + ") · 읽기 전용") });
+    }, err => setSync("off", "공유 저장소 오류(" + err.code + ") · 읽기 전용")));
   }
+}
+
+// ---------- 시작 ----------
+async function start() {
+  document.getElementById("logout").addEventListener("click", logout);
+  addEventListener("hashchange", fromHash);
+  const saved = store.get("account");
+  if (!ACCOUNTS[saved]) { showLogin(); return }
+  try {
+    const { A, auth } = await firebase();
+    await auth.authStateReady();
+    if (!auth.currentUser) { showLogin(); return }
+    S.account = saved; S.role = ACCOUNTS[saved].persona || (PERSONAS[store.get("role")] ? store.get("role") : "ceo");
+    await boot();
+  } catch (e) { showLogin("Firebase에 연결하지 못했습니다: " + (e.code || e.message)) }
 }
 start();
 </script>

@@ -8,23 +8,44 @@
 - 데이터와 Agent 파이프라인(STEP 01~03, 매일 08:00 서버 실행)은 [`codepresso-ff/backend`](https://github.com/codepresso-ff/backend)에 있습니다.
 - 백엔드가 결과를 **Firebase Firestore**에 올리고, 프론트는 Firestore를 읽습니다. 컬렉션 구조는 backend의 `docs/server_firestore.md`에 있습니다.
 
-## 지금 있는 것
+## 주소
 
-- `site/index.html`: [`codepresso-ff/proposal-agent`](https://github.com/codepresso-ff/proposal-agent)에서 가져온 시연 사이트(단일 HTML). 아직 예전 방식으로 동작합니다.
-  - 데이터: 같은 폴더의 `site_data.json`을 `fetch`로 읽습니다(backend `agent/site_export.py`가 만들던 파일).
-  - 저장: 대표 결정·담당자 업무·문의는 Claude 아티팩트 공유 저장소(`window.claude.use("db")`의 `decisions`·`tasks`·`inquiries`)에 씁니다. 아티팩트 밖에서는 읽기 전용입니다.
+https://codepresso-proposal-v0.web.app (Firebase Hosting, 프로젝트 `factcheck-s05-e871f5`의 별도 사이트 `codepresso-proposal-v0`)
 
-## Firestore로 바꿀 때 읽을 곳
+## 로그인 (시연용 역할 버튼)
 
-Firebase 프로젝트 `factcheck-s05-e871f5`의 `(default)` DB입니다. 정합성 확인 앱(`facts`·`logs`)과 같은 DB라 이 프로젝트의 컬렉션은 모두 `proposal_`로 시작합니다.
+실제 계정 없이 역할 버튼을 눌러 들어갑니다(Firebase 익명 로그인). 역할 설정은 `site/index.html` 맨 위 `ACCOUNTS`에 모여 있습니다.
 
-| 화면 | Firestore |
-|---|---|
-| 공고 목록 | `proposal_site/summary` 문서의 `list` |
-| 공고 요약·담당자 할 일·질의 | `proposal_site_details/{공고번호-차수}` |
-| 공고 원본·변경 이력 | `proposal_notices/{공고번호}`, `proposal_notices/{공고번호}/history` |
-| 자격 검토·RFP 분석 전체 | `proposal_qualifications/{id}`, `proposal_rfp_analyses/{id}` (1MB를 넘는 문서는 `chunks/` 조각을 이어 붙여 파싱) |
-| 알림 | `proposal_notifications` |
-| 마지막 갱신 시각 | `proposal_meta/sync` |
+| 버튼 | 보는 화면 | 할 수 있는 일 |
+|---|---|---|
+| 대표 | 대표 | 참여·보류·불참 결정 |
+| 제안담당자 | 제안담당자 | 모든 담당자 업무 체크, 발주처 질의 발송·답변 입력 |
+| 교육기획 | 교육기획 | 자기 업무 체크 |
+| 사업운영 | 사업운영 | 자기 업무 체크(제출서류·증빙·인력 자료) |
+| 통합 | 4개 화면 전환 | 모든 권한 |
 
-지금 규칙(`ff/verify-app/firestore.rules`)은 `facts`·`logs`만 열어 두어, 프론트는 아직 `proposal_*`를 읽을 수 없습니다. 읽기를 열 때는 `proposal_` 경로만, 익명이 아닌 로그인 사용자에게만 허용하는 규칙을 그 파일에 추가해 배포합니다(전체 허용 규칙 금지: 정합성 확인 앱 보호가 풀림). 대표 결정처럼 화면에서 쓰는 데이터는 `proposal_` 컬렉션을 따로 정해 그 경로만 쓰기를 엽니다.
+- 역할별 권한은 **화면에서만** 나눕니다. 본인 확인이 없어 누구나 아무 역할로 들어올 수 있으므로 보안 장치가 아닙니다.
+- 링크를 아는 사람은 공고 요약과 발주처 담당자 연락처(공개 공고 정보)를 볼 수 있습니다. 검색엔진 노출은 `X-Robots-Tag: noindex`로 막았습니다.
+
+## 데이터
+
+Firebase 프로젝트 `factcheck-s05-e871f5`의 `(default)` DB입니다. 정합성 확인 앱(`facts`·`logs`)과 같은 DB라 이 프로젝트의 컬렉션은 모두 `proposal_`로 시작합니다. 백엔드가 매일 08:00 실행 뒤 올리므로 화면은 다시 배포하지 않아도 최신 데이터를 보여 줍니다.
+
+| 용도 | Firestore | 화면 권한 |
+|---|---|---|
+| 공고 목록 | `proposal_site/summary` 문서의 `list` | 읽기 |
+| 공고 요약·담당자 할 일·질의 | `proposal_site_details/{공고번호-차수}` | 읽기 |
+| 대표 결정 | `proposal_decisions/{id}` | 읽기·쓰기(삭제 불가) |
+| 담당자 업무 | `proposal_tasks/{id}` | 읽기·쓰기(삭제 불가) |
+| 발주처 문의·답변 | `proposal_inquiries/{id}` | 읽기·쓰기(삭제 불가) |
+| 공고 원본·이력, 자격 검토·RFP 분석 전체, 알림, 동기화 기록 | `proposal_notices`, `proposal_qualifications`, `proposal_rfp_analyses`, `proposal_notifications`, `proposal_meta` | 막힘(백엔드만) |
+
+보안 규칙은 정합성 확인 앱의 규칙 파일(`ff/verify-app/firestore.rules`)에 `proposal_` 경로를 덧붙여 함께 배포합니다. **전체 허용 규칙(`match /{document=**}`)은 쓰지 마세요.** 정합성 확인 앱의 보호가 풀립니다.
+
+## 배포
+
+```bash
+firebase deploy --only hosting --project factcheck-s05-e871f5
+```
+
+로컬에서 열면 `/__/firebase/init.json`이 없어 Firebase에 연결되지 않습니다. 확인은 `firebase serve --only hosting` 또는 배포 주소에서 합니다.
