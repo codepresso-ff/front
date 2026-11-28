@@ -12,19 +12,15 @@
 
 https://codepresso-proposal-v0.web.app (Firebase Hosting, 프로젝트 `factcheck-s05-e871f5`의 별도 사이트 `codepresso-proposal-v0`)
 
-## 로그인 (시연용 역할 버튼)
+## 화면
 
-실제 계정 없이 역할 버튼을 눌러 들어갑니다(Firebase 익명 로그인). 역할 설정은 `site/index.html` 맨 위 `ACCOUNTS`에 모여 있습니다.
+1. **로그인**: 실제 계정 없이 역할 버튼(대표·제안담당자·교육기획·사업운영·통합)으로 들어갑니다(Firebase 익명 로그인). 역할 설정은 `site/index.html`의 `ACCOUNTS`.
+2. **공고 표** (`#/`): 공고 · 등급(추천도) · 마감 · 대표 승인 여부 · 바로 가기(나라장터). 행을 누르면 상세로.
+3. **공고 상세** (`#/n/<공고ID>`): 요약 · 참여 자격과 **위키(llm-wiki) 보유 정보** 대조 · 위키의 유사 실적 · 대표 결정(참여/보류/불참).
 
-| 버튼 | 보는 화면 | 할 수 있는 일 |
-|---|---|---|
-| 대표 | 대표 | 참여·보류·불참 결정 |
-| 제안담당자 | 제안담당자 | 모든 담당자 업무 체크, 발주처 질의 발송·답변 입력 |
-| 교육기획 | 교육기획 | 자기 업무 체크 |
-| 사업운영 | 사업운영 | 자기 업무 체크(제출서류·증빙·인력 자료) |
-| 통합 | 4개 화면 전환 | 모든 권한 |
-
-- 역할별 권한은 **화면에서만** 나눕니다. 본인 확인이 없어 누구나 아무 역할로 들어올 수 있으므로 보안 장치가 아닙니다.
+- 대표 결정은 **대표·통합**만 할 수 있습니다. 다른 역할은 결과만 봅니다. 역할 권한은 화면에서만 나누며 보안 장치가 아닙니다.
+- 위키 보유 판정(백엔드 `agent/wiki_coverage.py`): 자격 항목마다 위키 '핵심 값' 표의 값을 확인 / 확인 필요(충돌·미확인) / 자료 없음으로 나눠 `있음 · 일부 있음 · 확인 필요 · 없음 · 공고 조건`으로 표시합니다. 정합성 확인 앱에서 확정된 값은 '확인'으로 봅니다.
+- 담당자 업무·발주처 문의 화면은 v0 IA 정리 중이라 빠져 있습니다(다음 단계).
 - 링크를 아는 사람은 공고 요약과 발주처 담당자 연락처(공개 공고 정보)를 볼 수 있습니다. 검색엔진 노출은 `X-Robots-Tag: noindex`로 막았습니다.
 
 ## 데이터
@@ -34,10 +30,9 @@ Firebase 프로젝트 `factcheck-s05-e871f5`의 `(default)` DB입니다. 정합�
 | 용도 | Firestore | 화면 권한 |
 |---|---|---|
 | 공고 목록 | `proposal_site/summary` 문서의 `list` | 읽기 |
-| 공고 요약·담당자 할 일·질의 | `proposal_site_details/{공고번호-차수}` | 읽기 |
+| 공고 요약·자격 검토·위키 보유 판정·유사 실적 | `proposal_site_details/{공고번호-차수}` | 읽기 |
 | 대표 결정 | `proposal_decisions/{id}` | 읽기·쓰기(삭제 불가) |
-| 담당자 업무 | `proposal_tasks/{id}` | 읽기·쓰기(삭제 불가) |
-| 발주처 문의·답변 | `proposal_inquiries/{id}` | 읽기·쓰기(삭제 불가) |
+| 담당자 업무·발주처 문의(다음 단계에서 사용) | `proposal_tasks/{id}`, `proposal_inquiries/{id}` | 읽기·쓰기(삭제 불가) |
 | 공고 원본·이력, 자격 검토·RFP 분석 전체, 알림, 동기화 기록 | `proposal_notices`, `proposal_qualifications`, `proposal_rfp_analyses`, `proposal_notifications`, `proposal_meta` | 막힘(백엔드만) |
 
 보안 규칙은 정합성 확인 앱의 규칙 파일(`ff/verify-app/firestore.rules`)에 `proposal_` 경로를 덧붙여 함께 배포합니다. **전체 허용 규칙(`match /{document=**}`)은 쓰지 마세요.** 정합성 확인 앱의 보호가 풀립니다.
@@ -48,4 +43,4 @@ Firebase 프로젝트 `factcheck-s05-e871f5`의 `(default)` DB입니다. 정합�
 firebase deploy --only hosting --project factcheck-s05-e871f5
 ```
 
-로컬에서 열면 `/__/firebase/init.json`이 없어 Firebase에 연결되지 않습니다. 확인은 `firebase serve --only hosting` 또는 배포 주소에서 합니다.
+로컬 확인: `firebase serve --only hosting --port 5055 --project factcheck-s05-e871f5` → http://localhost:5055 (실제 Firestore 데이터 사용). 파일을 직접 열면 `/__/firebase/init.json`이 없어 연결되지 않습니다.

@@ -1,124 +1,124 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>러닝메이트랩 제안 데스크</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* 레이아웃: 왼쪽 추천 공고 목록(서류철) + 오른쪽 프로젝트 상세(결재 문서). 좁은 화면은 위아래로 쌓음.
-   색: 남색 먹(구조) + 인주색(대표 결재 도장에만) + 등급 의미색 */
+/* v0 초기 기능 버전. 화면: 로그인(역할 버튼) → 공고 표 → 공고 상세(요약·참여자격·위키 보유 정보·대표 결정) */
 :root {
   --bg: #f4f6f9; --paper: #ffffff; --ink: #1d2740; --ink-2: #4a5470; --line: #dde2ec; --soft: #eef1f7;
   --accent: #26407a; --seal: #c43a2f; --a: #1f7a5a; --a-bg: #e3f3ec; --b: #a26a12; --b-bg: #fbf0dc;
-  --c: #6b7280; --c-bg: #eceef2; --warn: #b4441c; --ok: #1f7a5a;
+  --c: #6b7280; --c-bg: #eceef2; --warn: #b4441c; --warn-bg: #fbe9e1; --ok: #1f7a5a;
   --f-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #11151f; --paper: #171d2a; --ink: #e6e9f2; --ink-2: #a5adc2; --line: #2a3346; --soft: #1e2534;
   --accent: #8ea8ec; --seal: #ef6a5c; --a: #5fcf9f; --a-bg: #173528; --b: #e9b45a; --b-bg: #3a2c12;
-  --c: #9aa1ad; --c-bg: #262b35; --warn: #f08a62; --ok: #5fcf9f; color-scheme: dark } }
+  --c: #9aa1ad; --c-bg: #262b35; --warn: #f08a62; --warn-bg: #3a2118; --ok: #5fcf9f; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #11151f; --paper: #171d2a; --ink: #e6e9f2; --ink-2: #a5adc2; --line: #2a3346; --soft: #1e2534;
   --accent: #8ea8ec; --seal: #ef6a5c; --a: #5fcf9f; --a-bg: #173528; --b: #e9b45a; --b-bg: #3a2c12;
-  --c: #9aa1ad; --c-bg: #262b35; --warn: #f08a62; --ok: #5fcf9f; color-scheme: dark }
+  --c: #9aa1ad; --c-bg: #262b35; --warn: #f08a62; --warn-bg: #3a2118; --ok: #5fcf9f; color-scheme: dark }
 * { box-sizing: border-box }
+html, body { margin: 0 }
 body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 14px; line-height: 1.55 }
-.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 14px 40px; max-width: 1360px; margin: 0 auto }
-header.top { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding-block: 6px 14px; border-bottom: 2px solid var(--ink) }
-.brand { display: flex; flex-direction: column; gap: 2px }
-.brand h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance }
-.brand small { color: var(--ink-2); font-size: .8rem }
-.roles { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
-.roles label { font-size: .75rem; color: var(--ink-2); letter-spacing: .04em }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--paper) }
-.seg button { border: 0; background: transparent; color: var(--ink-2); padding: 6px 10px; font: inherit; font-size: .82rem; cursor: pointer }
-.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper) }
-.seg button:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
-.sync { font-size: .75rem; color: var(--ink-2); display: flex; gap: 6px; align-items: center }
-.dot { width: 8px; height: 8px; border-radius: 50% ; background: var(--c) }
-.dot.on { background: var(--ok) } .dot.off { background: var(--warn) }
-.flow { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .78rem; color: var(--ink-2); padding-block: 10px }
-.flow b { color: var(--ink); font-weight: 600 }
-.app { display: grid; gap: 18px; grid-template-columns: 1fr }
-@media (min-width: 980px) { .app { grid-template-columns: minmax(340px, 430px) minmax(0, 1fr); align-items: start } }
+a { color: var(--accent) }
+[hidden] { display: none !important }
+button:focus-visible, a:focus-visible, textarea:focus-visible, tr:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.wrap { padding: 14px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); max-width: 1280px; margin: 0 auto }
+header.top { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; padding-block: 6px 12px; border-bottom: 2px solid var(--ink); margin-bottom: 16px }
+.brand h1 { font-size: 1.2rem; margin: 0 } .brand small { color: var(--ink-2); font-size: .78rem }
+.badge-v0 { font-size: .68rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--ink-2); margin-left: 6px; vertical-align: middle; font-weight: 500 }
+.who { font-size: .8rem; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--ink-2) } .who b { color: var(--ink) }
+.linkbtn { border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; padding: 0; text-decoration: underline }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block } .dot.on { background: var(--ok) } .dot.off { background: var(--warn) }
 .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; min-width: 0 }
-.list-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line) }
-.list-head h2 { font-size: .95rem; margin: 0 }
-.list { list-style: none; margin: 0; padding: 0; max-height: none }
-@media (min-width: 980px) { .list { max-height: calc(100vh - 210px); overflow-y: auto } }
-.row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 4px 10px; padding: 11px 14px; border-bottom: 1px solid var(--line); cursor: pointer; align-items: start }
-.row:hover { background: var(--soft) } .row[aria-current="true"] { background: var(--soft); box-shadow: inset 3px 0 0 var(--accent) }
-.grade { font-family: var(--f-mono); font-weight: 600; font-size: .85rem; border-radius: 5px; text-align: center; padding: 3px 0; line-height: 1.2 }
-.g-A { background: var(--a-bg); color: var(--a) } .g-B { background: var(--b-bg); color: var(--b) } .g-C { background: var(--c-bg); color: var(--c) }
-.row .t { font-weight: 600; font-size: .9rem; line-height: 1.4; overflow-wrap: anywhere }
-.row .m { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--ink-2); font-size: .76rem }
-.score { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums }
-.score b { display: block; font-size: 1rem } .score span { font-size: .68rem; color: var(--ink-2) }
 .chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 8px; font-size: .72rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); white-space: nowrap }
-.chip.warn { color: var(--warn); border-color: currentColor } .chip.ok { color: var(--ok); border-color: currentColor }
-.chip.seal { color: var(--seal); border-color: currentColor; font-weight: 600 }
-.detail { padding: 18px 18px 22px; display: flex; flex-direction: column; gap: 18px }
-.empty { color: var(--ink-2); padding: 40px 18px; text-align: center }
-.d-head h2 { margin: 0 0 6px; font-size: 1.2rem; line-height: 1.4; text-wrap: balance }
-.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px }
-.kv div { background: var(--soft); border-radius: 6px; padding: 8px 10px; min-width: 0 }
-.kv dt { font-size: .7rem; color: var(--ink-2); letter-spacing: .04em } .kv dd { margin: 2px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
-.why { font-size: .8rem; color: var(--ink-2); border-left: 2px solid var(--line); padding-left: 10px }
-.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto }
-.tabs button { border: 0; background: none; font: inherit; padding: 8px 12px; color: var(--ink-2); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap }
-.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600 }
-section h3 { font-size: .82rem; letter-spacing: .05em; color: var(--ink-2); margin: 0 0 8px; text-transform: none }
-.sec { display: flex; flex-direction: column; gap: 8px }
-ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px }
-.check { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px }
-.check p { margin: 0; grid-column: 2; font-size: .82rem; color: var(--ink-2) }
-.bars { display: flex; flex-direction: column; gap: 6px }
-.bar { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 8px; align-items: center; font-size: .82rem }
-.bar .track { grid-column: 1 / 3; height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden }
-.bar .fill { height: 100%; background: var(--accent) } .bar .fill.q { background: var(--b) }
-.bar .pt { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums }
-.tbl { overflow-x: auto } table { border-collapse: collapse; width: 100%; font-size: .82rem }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top } th { color: var(--ink-2); font-weight: 500; font-size: .74rem }
-.copy { border: 1px solid var(--line); background: var(--paper); color: var(--ink-2); border-radius: 4px; font-size: .7rem; padding: 0 6px; cursor: pointer; margin-left: 4px }
-.decision { border: 1px solid var(--ink); border-radius: 8px; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--paper) }
-.decision .btns { display: flex; flex-wrap: wrap; gap: 8px }
-.btn { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer }
-.btn.primary { background: var(--ink); color: var(--paper) } .btn.seal { border-color: var(--seal); color: var(--seal) }
-.btn:disabled { opacity: .45; cursor: not-allowed }
-textarea, input[type=text] { width: 100%; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-height: 38px }
-textarea { min-height: 64px; resize: vertical }
-.stamp { display: flex; gap: 14px; align-items: center; flex-wrap: wrap }
-.stamp .mark { width: 74px; height: 74px; border: 3px solid var(--seal); color: var(--seal); border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1.05rem; transform: rotate(-8deg) }
-.stamp .mark.no { border-color: var(--c); color: var(--c) }
-.cols { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)) }
-.col { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0 }
-.col.mine { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) }
-.col h4 { margin: 0; font-size: .85rem; display: flex; justify-content: space-between; gap: 6px }
-.col .agent { font-size: .72rem; color: var(--ink-2); font-weight: 400 }
-.task { border-top: 1px solid var(--line); padding-top: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px }
-.task input { margin-top: 3px } .task .tt { font-weight: 600; font-size: .84rem } .task.done .tt { text-decoration: line-through; color: var(--ink-2) }
-.task p { grid-column: 2; margin: 0; font-size: .78rem; color: var(--ink-2); overflow-wrap: anywhere }
-.task details { grid-column: 2; font-size: .76rem; color: var(--ink-2) } .task.new { background: var(--b-bg); border-radius: 6px; padding: 6px }
-.q { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px }
-.q .qh { display: flex; flex-wrap: wrap; gap: 6px; align-items: center } .q .draft { font-size: .84rem; background: var(--soft); border-radius: 6px; padding: 8px 10px; overflow-wrap: anywhere }
-.q .ans { border-left: 3px solid var(--ok); padding-left: 10px; font-size: .84rem }
+.chip.ok { color: var(--ok); border-color: currentColor } .chip.warn { color: var(--warn); border-color: currentColor }
+.chip.b { color: var(--b); border-color: currentColor } .chip.seal { color: var(--seal); border-color: currentColor; font-weight: 600 }
+.chip.fill-ok { background: var(--a-bg); color: var(--a); border-color: transparent } .chip.fill-b { background: var(--b-bg); color: var(--b); border-color: transparent }
+.chip.fill-warn { background: var(--warn-bg); color: var(--warn); border-color: transparent } .chip.fill-c { background: var(--c-bg); color: var(--c); border-color: transparent }
+.grade { font-family: var(--f-mono); font-weight: 600; font-size: .85rem; border-radius: 5px; padding: 2px 8px; display: inline-block }
+.g-A { background: var(--a-bg); color: var(--a) } .g-B { background: var(--b-bg); color: var(--b) } .g-C { background: var(--c-bg); color: var(--c) }
 .note { font-size: .78rem; color: var(--ink-2) }
-.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-size: .84rem; z-index: 20 }
-.back { display: none } @media (max-width: 979px) { .back { display: inline-block } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
-/* 로그인(시연용 역할 버튼) */
+.empty { color: var(--ink-2); padding: 40px 18px; text-align: center }
+.btn { border: 1px solid var(--ink); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer }
+.btn.primary { background: var(--ink); color: var(--paper) } .btn:disabled { opacity: .45; cursor: not-allowed }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--paper) }
+.seg button { border: 0; background: transparent; color: var(--ink-2); padding: 6px 10px; font: inherit; font-size: .8rem; cursor: pointer }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper) }
+textarea { width: 100%; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; min-height: 64px; resize: vertical }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 6px; font-size: .84rem; z-index: 20; max-width: calc(100vw - 32px) }
+
+/* 로그인 */
 .login { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px }
 .login .card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 24px; width: min(100%, 520px); display: flex; flex-direction: column; gap: 14px }
 .login h1 { margin: 0; font-size: 1.3rem } .login p { margin: 0; color: var(--ink-2); font-size: .85rem }
 .accounts { display: grid; gap: 8px; grid-template-columns: 1fr }
 @media (min-width: 520px) { .accounts { grid-template-columns: 1fr 1fr } .accounts .all { grid-column: 1 / 3 } }
 .acct { text-align: left; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 8px; padding: 12px 14px; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px }
-.acct:hover { border-color: var(--ink) } .acct b { font-size: .95rem } .acct span { font-size: .76rem; color: var(--ink-2) }
-.acct:disabled { opacity: .5; cursor: wait }
-.who { font-size: .8rem; display: flex; gap: 8px; align-items: center } .who b { font-weight: 600 }
-.linkbtn { border: 0; background: none; color: var(--accent); font: inherit; font-size: .78rem; cursor: pointer; padding: 0; text-decoration: underline }
-.badge-v0 { font-size: .68rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--ink-2); margin-left: 6px; vertical-align: middle }
-[hidden] { display: none !important }
+.acct:hover { border-color: var(--ink) } .acct b { font-size: .95rem } .acct span { font-size: .76rem; color: var(--ink-2) } .acct:disabled { opacity: .5; cursor: wait }
+
+/* 공고 표 */
+.list-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line) }
+.list-head h2 { margin: 0; font-size: 1rem }
+.stats { display: flex; flex-wrap: wrap; gap: 6px }
+.tbl { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .84rem }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top }
+th { color: var(--ink-2); font-weight: 500; font-size: .74rem; background: var(--soft); white-space: nowrap }
+.notices tbody tr { cursor: pointer } .notices tbody tr:hover { background: var(--soft) }
+.notices .name { font-weight: 600; overflow-wrap: anywhere; min-width: 240px } .notices .sub { font-size: .75rem; color: var(--ink-2); font-weight: 400; margin-top: 2px }
+.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap }
+.go { white-space: nowrap }
+/* 좁은 화면: 표를 카드처럼 */
+@media (max-width: 720px) {
+  .notices thead { display: none }
+  .notices tr { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding: 10px 12px; border-bottom: 1px solid var(--line) }
+  .notices td { border: 0; padding: 0 } .notices td.c-name { grid-column: 1 / 3 } .notices td.c-grade { grid-column: 1 } .notices td.c-rest { grid-column: 2 }
+  .notices td[data-l]::before { content: attr(data-l) " "; color: var(--ink-2); font-size: .72rem }
+}
+
+/* 상세 */
+.crumb { margin-bottom: 10px; font-size: .82rem }
+.d-head { padding: 16px 18px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px }
+.d-head h2 { margin: 0; font-size: 1.2rem; line-height: 1.4; text-wrap: balance }
+.d-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .8rem; color: var(--ink-2) }
+.detail { display: grid; gap: 16px; grid-template-columns: 1fr; margin-top: 16px }
+@media (min-width: 1040px) { .detail { grid-template-columns: minmax(0, 1fr) 340px; align-items: start } .aside { position: sticky; top: 12px } }
+.aside { display: flex; flex-direction: column; gap: 16px }
+section.card { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+section.card h3 { margin: 0; font-size: .95rem } section.card h3 small { font-weight: 400; color: var(--ink-2); font-size: .76rem; margin-left: 6px }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 0 }
+.kv div { background: var(--soft); border-radius: 6px; padding: 8px 10px; min-width: 0 }
+.kv dt { font-size: .7rem; color: var(--ink-2) } .kv dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere }
+ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px }
+.bars { display: flex; flex-direction: column; gap: 6px }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 4px 8px; align-items: center; font-size: .8rem }
+.bar .track { grid-column: 1 / 3; height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden }
+.bar .fill { display: block; height: 100%; background: var(--accent) } .bar .fill.q { background: var(--b) }
+.qual td.reason { font-size: .78rem; color: var(--ink-2); min-width: 220px }
+.qual td.wiki { min-width: 200px } .qual .pages { font-size: .76rem; color: var(--ink-2); margin-top: 4px; display: flex; flex-direction: column; gap: 2px }
+.qual .basis { font-size: .72rem; color: var(--ink-2); margin-top: 4px; border-left: 2px solid var(--line); padding-left: 6px; overflow-wrap: anywhere }
+.qual tr.ok-row td { opacity: .72 }
+.summary-wiki { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px }
+.summary-wiki div { background: var(--soft); border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column }
+.summary-wiki b { font-size: 1.2rem; font-family: var(--f-mono) } .summary-wiki span { font-size: .72rem; color: var(--ink-2) }
+.decision { border: 1px solid var(--ink) }
+.decision .btns { display: flex; flex-wrap: wrap; gap: 8px }
+.stamp { display: flex; gap: 12px; align-items: center }
+.stamp .mark { width: 64px; height: 64px; border: 3px solid var(--seal); color: var(--seal); border-radius: 50%; display: grid; place-items: center; font-weight: 700; transform: rotate(-8deg); flex: none }
+.stamp .mark.no { border-color: var(--c); color: var(--c) }
+.sim { border-top: 1px solid var(--line); padding-top: 8px } .sim:first-of-type { border-top: 0; padding-top: 0 }
+.sim b { font-size: .85rem } .sim p { margin: 2px 0 0; font-size: .76rem; color: var(--ink-2) }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 </style>
+</head>
+<body>
 
 <div class="login" id="login" hidden>
   <div class="card">
@@ -131,48 +131,27 @@ textarea { min-height: 64px; resize: vertical }
 
 <div class="wrap" id="main" hidden>
   <header class="top">
-    <div class="brand"><h1>러닝메이트랩 제안 데스크 <span class="badge-v0">v0</span></h1><small>추천 공고 → 대표 결정 → 담당자 업무 → 발주처 문의·답변 (시연판)</small></div>
-    <div class="roles">
-      <span class="who"><span>로그인:</span><b id="who-name"></b><button class="linkbtn" id="logout">역할 바꾸기</button></span>
-      <label for="role-seg" id="role-label">보는 화면</label>
-      <div class="seg" id="role-seg" role="group" aria-label="보는 화면"></div>
-      <span class="sync"><span class="dot" id="sync-dot"></span><span id="sync-txt">공유 저장소 연결 중…</span></span>
-    </div>
+    <div class="brand"><h1>러닝메이트랩 제안 데스크 <span class="badge-v0">v0</span></h1><small>추천 공고 → 대표 검토·결정</small></div>
+    <div class="who"><span>로그인 <b id="who-name"></b></span><button class="linkbtn" id="logout">역할 바꾸기</button>
+      <span><span class="dot" id="sync-dot"></span> <span id="sync-txt">연결 중…</span></span></div>
   </header>
-  <div class="flow" aria-label="업무 흐름"><span><b>STEP 01</b> 매일 08:00 수집·등급</span><span><b>STEP 02</b> 첨부·자격 검토</span><span><b>STEP 03</b> RFP ①~⑦ 추출</span><span><b>대표 결정</b></span><span><b>STEP 03 ⑧</b> 담당자 요청</span><span><b>STEP 04</b> 담당자별 Agent</span></div>
-  <div class="app">
-    <div class="panel" id="list-panel">
-      <div class="list-head">
-        <h2 id="list-title">제안 작성 추천 공고</h2>
-        <div class="seg" id="filter-seg" role="group" aria-label="목록 거르기"></div>
-      </div>
-      <ul class="list" id="list"><li class="empty">공고 목록을 불러오는 중…</li></ul>
-    </div>
-    <div class="panel" id="detail-panel"><div class="empty">왼쪽에서 공고를 고르면 프로젝트 요약이 보입니다.</div></div>
-  </div>
-  <p class="note">공개된 나라장터 공고와 그로부터 자동 추출한 내용만 담았습니다. 회사 내부 자료(이력서·실적 원문)는 들어 있지 않습니다. 초기 기능 우선 버전(v0)이며 화면 구조(IA)는 이후 전면 수정합니다.</p>
+  <main id="view"><div class="empty">불러오는 중…</div></main>
+  <p class="note" style="margin-top:18px">공개된 나라장터 공고와 그로부터 자동 추출한 내용, 그리고 회사 위키(llm-wiki)에 정보가 있는지 여부만 담았습니다. 초기 기능 우선 버전(v0)이며 화면 구조(IA)는 이후 전면 수정합니다.</p>
 </div>
 
 <script type="module">
 "use strict";
 // ---------- 역할(시연용 계정) — 화면·권한은 여기서만 정합니다 ----------
-// persona: 화면에서 쓰는 담당자 구분(백엔드 site_export의 ceo·biz·edu·admin과 같음). 통합(all)은 모든 화면을 바꿔 보고 모든 일을 할 수 있습니다.
 const ACCOUNTS = {
-  ceo:   { label: "대표",       persona: "ceo",   desc: "참여 결정 · 수치 확인" },
-  biz:   { label: "제안담당자", persona: "biz",   desc: "제안서 작성 · 발주처 질의 발송 · 업무 총괄" },
-  edu:   { label: "교육기획",   persona: "edu",   desc: "커리큘럼 · 강사 구성" },
-  admin: { label: "사업운영",   persona: "admin", desc: "제출서류 · 증빙 · 인력 자료" },
-  all:   { label: "통합",       persona: null,    desc: "모든 화면 보기 · 모든 권한 (관리·시연용)" },
+  ceo:   { label: "대표",       desc: "공고 검토 · 참여 결정" },
+  biz:   { label: "제안담당자", desc: "제안서 작성 · 발주처 질의 · 업무 총괄" },
+  edu:   { label: "교육기획",   desc: "커리큘럼 · 강사 구성" },
+  admin: { label: "사업운영",   desc: "제출서류 · 증빙 · 인력 자료" },
+  all:   { label: "통합",       desc: "모든 화면 · 모든 권한 (관리·시연용)" },
 };
-const PERSONAS = { ceo: "대표", biz: "제안담당자", edu: "교육기획", admin: "사업운영" };
-const AGENTS = { biz: "A07 제안서 작성 + 질의", edu: "A05 커리큘럼", admin: "A06 증빙·서류", ceo: "STEP 06 수치 확인" };
 const PREFIX = "proposal_";  // 백엔드 firestore_sync의 컬렉션 접두어
-const S = { data: null, sel: null, tab: "summary", role: "ceo", account: null, filter: "all", db: null,
-  decisions: {}, tasks: {}, inquiries: {}, sync: "loading", drafts: {} };
-const isAll = () => S.account === "all";
-const canDecide = () => isAll() || S.account === "ceo";
-const canTask = p => isAll() || S.account === p || S.account === "biz";
-const canInquiry = () => isAll() || S.account === "biz";
+const S = { account: null, data: null, decisions: {}, sync: "loading", filter: "all", qualFilter: "issues", drafts: {}, unsubs: [] };
+const canDecide = () => S.account === "ceo" || S.account === "all";
 const me = () => ACCOUNTS[S.account]?.label || "";
 
 // ---------- 작은 도우미 ----------
@@ -189,235 +168,20 @@ function el(tag, attrs, ...kids) {
 const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
 const key = id => encodeURIComponent(id).replace(/[%!'()*]/g, "~");
 const won = n => n ? (n >= 1e8 ? (n / 1e8).toFixed(n % 1e8 ? 2 : 0) + "억 원" : Math.round(n / 1e4).toLocaleString("ko-KR") + "만 원") : "-";
-function dday(s) { if (!s) return null; const d = new Date(s.replace(" ", "T")); if (isNaN(d)) return null; return Math.ceil((d - new Date()) / 864e5) }
-function ddayChip(s) { const d = dday(s); if (d == null) return null; if (d < 0) return el("span", { class: "chip", text: "마감 지남" });
+function dday(s) { if (!s) return null; const d = new Date(String(s).replace(" ", "T")); if (isNaN(d)) return null; return Math.ceil((d - new Date()) / 864e5) }
+function ddayChip(s) { const d = dday(s); if (d == null) return el("span", { class: "chip", text: "마감 미상" }); if (d < 0) return el("span", { class: "chip", text: "마감 지남" });
   return el("span", { class: "chip" + (d <= 7 ? " warn" : ""), text: d === 0 ? "오늘 마감" : `D-${d}` }) }
-function https(u) { return typeof u === "string" && u.startsWith("https://") ? u : null }
-let toastT; function toast(msg) { document.querySelector(".toast")?.remove(); const t = el("div", { class: "toast", role: "status", text: msg }); document.body.append(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2600) }
-async function copy(text, btn) { try { await navigator.clipboard.writeText(text); btn.textContent = "복사됨" } catch { const r = document.createRange(); r.selectNodeContents(btn.previousSibling); getSelection().removeAllRanges(); getSelection().addRange(r); btn.textContent = "선택됨" } }
-const queues = {};
-function queued(path, fn) { queues[path] = (queues[path] || Promise.resolve()).then(fn).catch(e => toast("저장하지 못했습니다: " + (e && e.code || "오류") + ". 잠시 뒤 다시 해 주세요.")); return queues[path] }
-function canWrite() { return !!S.db && S.sync === "on" }
+const https = u => typeof u === "string" && u.startsWith("https://") ? u : null;
+let toastT; function toast(msg) { document.querySelector(".toast")?.remove(); const t = el("div", { class: "toast", role: "status", text: msg }); document.body.append(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2800) }
+function setSync(s, msg) { S.sync = s; document.getElementById("sync-dot").className = "dot" + (s === "on" ? " on" : s === "off" ? " off" : ""); document.getElementById("sync-txt").textContent = msg }
 
-// ---------- 목록 ----------
-function statusOf(it) { const d = S.decisions[key(it.id)]; if (d) return d.value; return it.status === "대표 검토 대기" ? "결정 대기" : it.has_detail ? "결정 대기" : "자격 검토 전" }
-function renderFilters() {
-  const seg = document.getElementById("filter-seg"); seg.replaceChildren();
-  for (const [k, label] of [["all", "전체"], ["wait", "결정 대기"], ["go", "참여"], ["A", "A등급"]])
-    seg.append(el("button", { "aria-pressed": String(S.filter === k), onclick: () => { S.filter = k; store.set("filter", k); renderFilters(); renderList() } }, label));
-}
-function renderList() {
-  const ul = document.getElementById("list"); ul.replaceChildren();
-  let items = S.data.list.filter(it => S.filter === "all" || (S.filter === "wait" && statusOf(it) === "결정 대기") ||
-    (S.filter === "go" && statusOf(it) === "참여") || (S.filter === "A" && it.grade === "A"));
-  document.getElementById("list-title").textContent = `제안 작성 추천 공고 · ${items.length}건`;
-  if (!items.length) { ul.append(el("li", { class: "empty", text: "조건에 맞는 공고가 없습니다." })); return }
-  for (const it of items) {
-    const st = statusOf(it);
-    ul.append(el("li", { class: "row", tabindex: "0", "aria-current": String(S.sel === it.id),
-      onclick: () => select(it.id), onkeydown: e => { if (e.key === "Enter") select(it.id) } },
-      el("span", { class: "grade g-" + it.grade, title: "등급(회사 사업 라인 적합도)", text: it.grade }),
-      el("span", { class: "t", text: it.name }),
-      el("span", { class: "score" }, el("b", { text: it.priority != null ? Math.round(it.priority) : "시연" }), el("span", { text: "추천도" })),
-      el("span", { class: "m" }, el("span", { text: it.org }), it.budget ? el("span", { text: won(it.budget) }) : null, ddayChip(it.deadline),
-        el("span", { class: "chip" + (st === "참여" ? " seal" : st === "결정 대기" ? " ok" : ""), text: st }),
-        it.sample ? el("span", { class: "chip", text: "시연 공고" }) : null)));
-  }
-}
-
-// ---------- 상세 ----------
-function select(id) { S.sel = id; S.tab = store.get("tab:" + id) || "summary"; location.hash = "n-" + key(id); renderList(); renderDetail();
-  if (matchMedia("(max-width: 979px)").matches) document.getElementById("detail-panel").scrollIntoView({ behavior: "smooth", block: "start" }) }
-function renderDetail() {
-  const box = document.getElementById("detail-panel"); box.replaceChildren();
-  const it = S.data.list.find(x => x.id === S.sel); if (!it) { box.append(el("div", { class: "empty", text: "왼쪽에서 공고를 고르면 프로젝트 요약이 보입니다." })); return }
-  const d = S.data.details[it.id];
-  const wrap = el("div", { class: "detail" }); box.append(wrap);
-  wrap.append(el("button", { class: "btn back", onclick: () => document.getElementById("list-panel").scrollIntoView({ behavior: "smooth" }) }, "← 목록"));
-  const head = el("div", { class: "d-head" },
-    el("h2", { text: it.name }),
-    el("div", { class: "m", style: "display:flex;flex-wrap:wrap;gap:6px" }, el("span", { class: "grade g-" + it.grade, style: "padding:2px 8px", text: it.grade + "등급" }),
-      it.priority != null ? el("span", { class: "chip", text: `추천도 ${Math.round(it.priority)}` }) : el("span", { class: "chip", text: "시연 공고" }),
-      ddayChip(it.deadline), it.caution ? el("span", { class: "chip warn", text: "주의: " + it.caution }) : null));
-  wrap.append(head);
-  wrap.append(el("p", { class: "why", text: `추천 근거 — ${it.lines || "사업 라인 직접 일치 없음"} · ${it.evidence || ""}` + (it.priority_detail ? ` · 추천도 계산: ${it.priority_detail}` : "") }));
-  if (!d) {
-    wrap.append(el("div", { class: "empty" }, el("p", { text: "아직 자격 검토·RFP 추출 전인 공고입니다." }),
-      el("p", { class: "note", text: "매일 08:00 정기 수집 때 새로 들어온 A·B 공고는 자동으로 첨부를 받아 요약까지 만듭니다. 이 공고는 자동 연결 전에 모은 공고라, 매니저가 STEP 02를 실행하면 요약이 생깁니다." }),
-      https(it.url) ? el("a", { href: it.url, target: "_blank", rel: "noopener" }, "나라장터 공고 열기") : null));
-    return;
-  }
-  const tabs = el("div", { class: "tabs", role: "tablist" });
-  const dec = S.decisions[key(it.id)];
-  for (const [k, label] of [["summary", "프로젝트 요약"], ["tasks", "담당자 업무"], ["inq", "발주처 문의·답변"]])
-    tabs.append(el("button", { role: "tab", "aria-selected": String(S.tab === k), onclick: () => { S.tab = k; store.set("tab:" + it.id, k); renderDetail() } },
-      label + (k === "tasks" && dec?.value === "참여" ? ` (${(S.tasks[key(it.id)]?.items || []).filter(t => t.status !== "done").length})` : "")));
-  wrap.append(tabs);
-  if (S.tab === "summary") summary(wrap, it, d); else if (S.tab === "tasks") tasksView(wrap, it, d); else inquiryView(wrap, it, d);
-}
-
-function summary(wrap, it, d) {
-  const info = d.info;
-  wrap.append(decisionBox(it, d));
-  wrap.append(el("dl", { class: "kv" }, ...[["사업금액", info["사업금액"]], ["사업기간", info["사업기간"]], ["제출마감", info["제출마감"]],
-    ["평가비율", info["평가비율"]], ["계약방식", info["계약방식"]], ["질의 마감", d.inquiry?.deadline || "명시 없음"]]
-    .filter(([, v]) => v).map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v })))));
-  const q = d.qualification;
-  const sq = el("section", { class: "sec" }, el("h3", { text: `참여 자격 (STEP 02) — 종합 추천: ${q.recommendation}` }));
-  for (const c of q.checks) sq.append(el("div", { class: "check" }, el("span", { class: "chip" + (c.status === "유의" ? "" : " warn"), text: c.status }),
-    el("b", { text: `${c.name}` }), el("p", { text: c.reason + (c.owner ? ` · 확인 담당 ${c.owner}` : "") })));
-  wrap.append(sq);
-  const sw = el("section", { class: "sec" }, el("h3", { text: "무엇을 하는 사업인가 (RFP에서 요구사항이 몰린 목차)" }));
-  sw.append(el("ul", { class: "plain" }, d.work.core.map(c => el("li", {}, el("b", { text: c.title }), c.guide ? ` — ${c.guide}` : "", el("span", { class: "note", text: ` (요구사항 ${c.reqs}건)` })))));
-  if (d.work.numbers.length) sw.append(el("p", { class: "note", text: "과업 수치(발주처 요구치): " + d.work.numbers.join(", ") }));
-  wrap.append(sw);
-  const ev = d.evaluation, max = Math.max(...ev.items.map(e => e.score || 0), 1);
-  const se = el("section", { class: "sec" }, el("h3", { text: `평가 방식 — 총점 ${ev.total ?? "?"}점` + (ev.total && !ev.notes.length ? " (배점 검산 일치)" : "") }));
-  const bars = el("div", { class: "bars" });
-  for (const e of ev.items.filter(e => e.score)) bars.append(el("div", { class: "bar" },
-    el("span", { text: `${e.name}` + (e.kind === "정량" ? " · 정량(증빙)" : "") + (e.shared ? ` · 영역 ${e.area}점 공유` : "") }),
-    el("span", { class: "pt", text: `${e.score}점` }), el("span", { class: "track" }, el("span", { class: "fill" + (e.kind === "정량" ? " q" : ""), style: `display:block;width:${(e.score / max) * 100}%` }))));
-  se.append(bars); ev.notes.forEach(n => se.append(el("p", { class: "note", text: "⚠ " + n }))); wrap.append(se);
-  const b = d.burden;
-  wrap.append(el("section", { class: "sec" }, el("h3", { text: "준비 부담" }), el("ul", { class: "plain" },
-    el("li", { text: `제출서류 ${b.docs}건` + (b.docs ? ` (${Object.entries(b.kinds).map(([k, v]) => `${k} ${v}`).join(", ")})` : " — 목록을 찾지 못함, 원문 확인 필요") }),
-    el("li", { text: `과업 요구사항 ${b.reqs}건 · 제안서 목차 ${b.toc}항목 · 발주처 질의 초안 ${b.questions}건` }))));
-  const sc = el("section", { class: "sec" }, el("h3", { text: "발주처 담당자 (공고문·제안요청서의 문의처)" }));
-  if (d.contacts.length) {
-    const tb = el("tbody");
-    for (const c of d.contacts) tb.append(el("tr", {}, el("td", { text: c.purpose }), el("td", { text: c.org || "-" }), el("td", { text: [c.name, c.title].filter(Boolean).join(" ") || "-" }),
-      el("td", {}, ...(c.phone ? [el("span", { text: c.phone }), el("button", { class: "copy", onclick: e => copy(c.phone, e.target) }, "복사")] : ["-"])),
-      el("td", {}, ...(c.email ? [el("span", { text: c.email }), el("button", { class: "copy", onclick: e => copy(c.email, e.target) }, "복사")] : ["-"]))));
-    sc.append(el("div", { class: "tbl" }, el("table", {}, el("thead", {}, el("tr", {}, ...["구분", "소속", "이름", "전화", "이메일"].map(h => el("th", { text: h })))), tb)));
-  } else sc.append(el("p", { class: "note", text: "문의처를 찾지 못했습니다. 원문을 확인하세요." }));
-  if (d.inquiry?.rule) sc.append(el("p", { class: "note", text: "질의 방법: " + d.inquiry.rule }));
-  wrap.append(sc);
-  if (d.schedule.length) wrap.append(el("section", { class: "sec" }, el("h3", { text: "일정" }), el("div", { class: "tbl" }, el("table", {}, el("tbody", {}, d.schedule.map(s => el("tr", {}, el("td", { text: s["구분"] }), el("td", { text: s["일시"] }))))))));
-  const sl = el("section", { class: "sec" }, el("h3", { text: "원문" }));
-  const ul = el("ul", { class: "plain" });
-  if (https(d.links.notice)) ul.append(el("li", {}, el("a", { href: d.links.notice, target: "_blank", rel: "noopener" }, "나라장터 공고 화면")));
-  for (const f of d.links.files) if (https(f.url)) ul.append(el("li", {}, el("a", { href: f.url, target: "_blank", rel: "noopener" }, f.name), f.doc_div ? el("span", { class: "note", text: ` (${f.doc_div})` }) : null));
-  if (!ul.children.length) ul.append(el("li", { text: "파일로 올린 공고라 원문은 사내 공유 폴더에 있습니다(사내 웹앱에서 바로 열기 예정)." }));
-  sl.append(ul); wrap.append(sl);
-}
-
-function decisionBox(it, d) {
-  const k = key(it.id), dec = S.decisions[k];
-  const box = el("div", { class: "decision" }, el("h3", { style: "margin:0", text: "대표 결정 — 이 사업에 제안서를 쓸까요?" }));
-  if (dec) {
-    box.append(el("div", { class: "stamp" }, el("div", { class: "mark" + (dec.value === "참여" ? "" : " no"), text: dec.value }),
-      el("div", {}, el("div", { text: `${new Date(dec.at).toLocaleString("ko-KR")} · ` }, el("b", { text: dec.by || "대표" })),
-        dec.reason ? el("div", { class: "note", text: "사유: " + dec.reason }) : null,
-        dec.value === "참여" ? el("div", { class: "note", text: "담당자 3명에게 STEP 04 업무가 전달됐습니다. '담당자 업무' 탭에서 확인하세요." }) : null)));
-  }
-  if (!canDecide()) { box.append(el("p", { class: "note", text: dec ? "결정은 대표만 바꿀 수 있습니다." : "대표의 결정을 기다리는 중입니다. (대표 또는 통합 역할로 들어오면 결정할 수 있습니다)" })); return box }
-  const ta = el("textarea", { id: "reason-" + k, placeholder: "사유 (예: 부산 본점 요건 충족 확인, 정량 실적 6건 이상)" });
-  ta.value = S.drafts[k] || ""; ta.addEventListener("input", () => S.drafts[k] = ta.value);
-  const btns = el("div", { class: "btns" });
-  for (const [v, cls] of [["참여", "btn primary"], ["보류", "btn"], ["불참", "btn"]])
-    btns.append(el("button", { class: cls, disabled: !canWrite(), onclick: () => decide(it, d, v, ta.value.trim()) }, dec ? `${v}로 바꾸기` : v));
-  box.append(ta, btns);
-  if (!canWrite()) box.append(el("p", { class: "note", text: "공유 저장소에 연결되지 않아 결정을 저장할 수 없습니다." }));
-  else box.append(el("p", { class: "note", text: "참여로 정하면 교육기획·사업운영·제안담당자에게 담당 업무가 나눠집니다." }));
-  return box;
-}
-
-async function decide(it, d, value, reason) {
-  const k = key(it.id);
-  await queued("decisions/" + k, () => S.db.doc("decisions/" + k).set({ notice: it.id, value, reason, by: me(), at: new Date().toISOString() }));
-  if (value === "참여" && !S.tasks[k]) await queued("tasks/" + k, () => S.db.doc("tasks/" + k).set({ notice: it.id, items: d.tasks.map(t => ({ ...t })) }));
-  delete S.drafts[k]; toast(value === "참여" ? "참여로 정했습니다. 담당자 업무를 나눴습니다." : `${value}로 기록했습니다.`);
-}
-
-// ---------- 담당자 업무 ----------
-function tasksView(wrap, it, d) {
-  const k = key(it.id), dec = S.decisions[k], doc = S.tasks[k];
-  if (dec?.value !== "참여" || !doc) {
-    wrap.append(el("p", { class: "note", text: "대표가 '참여'로 정하면 아래 업무가 담당자에게 나눠집니다. (지금은 미리 보기)" }));
-  }
-  const items = doc?.items || d.tasks;
-  const cols = el("div", { class: "cols" });
-  for (const p of ["edu", "admin", "biz"]) {
-    const mine = items.filter(t => t.persona === p);
-    const col = el("div", { class: "col" + (S.role === p ? " mine" : "") },
-      el("h4", {}, el("span", { text: PERSONAS[p] }), el("span", { class: "agent", text: AGENTS[p] })),
-      el("span", { class: "note", text: `${mine.filter(t => t.status === "done").length}/${mine.length} 완료` + (S.role === p ? " · 내 업무" : "") }));
-    for (const t of mine) {
-      const can = !!doc && canWrite() && canTask(p);
-      const cb = el("input", { type: "checkbox", id: `t-${k}-${t.id}`, "aria-label": t.title + " 완료", disabled: !can });
-      cb.checked = t.status === "done"; cb.addEventListener("change", () => setTask(it, t.id, cb.checked ? "done" : "todo"));
-      col.append(el("div", { class: "task" + (t.status === "done" ? " done" : "") + (t.origin?.startsWith("inquiry") && t.status !== "done" ? " new" : "") },
-        cb, el("label", { class: "tt", for: `t-${k}-${t.id}`, text: t.title }), el("p", { text: t.detail }),
-        t.basis?.length ? el("details", {}, el("summary", { text: `근거 ${t.basis.length}건` }), el("ul", { class: "plain" }, t.basis.map(b => el("li", { text: b })))) : null));
-    }
-    cols.append(col);
-  }
-  wrap.append(cols);
-  const ceo = items.filter(t => t.persona === "ceo");
-  if (ceo.length) wrap.append(el("p", { class: "note", text: "대표: " + ceo.map(t => t.title + " — " + t.detail).join(" / ") }));
-}
-async function setTask(it, tid, status) {
-  const k = key(it.id), doc = S.tasks[k]; if (!doc) return;
-  const items = doc.items.map(t => t.id === tid ? { ...t, status, by: me(), at: new Date().toISOString() } : t);
-  await queued("tasks/" + k, () => S.db.doc("tasks/" + k).set({ ...doc, items }));
-}
-
-// ---------- 발주처 문의·답변 ----------
-function inquiryView(wrap, it, d) {
-  const k = key(it.id), dec = S.decisions[k], doc = S.inquiries[k] || { items: [] };
-  const go = dec?.value === "참여" && !!S.tasks[k];
-  wrap.append(el("p", { class: "note", text: (d.inquiry?.deadline ? `질의 마감 ${d.inquiry.deadline}. ` : "") +
-    "질의는 제안담당자가 직접 보냅니다. 답변을 입력하면 걸린 내용에 따라 교육기획·사업운영의 업무에도 추가됩니다." +
-    (go ? "" : " (대표가 참여로 정한 뒤에 입력할 수 있습니다)") }));
-  for (const q of d.questions) {
-    const rec = doc.items.find(x => x.qid === q.id) || {};
-    const can = go && canWrite() && canInquiry();
-    const box = el("div", { class: "q" }, el("div", { class: "qh" }, el("b", { text: q.id }), el("span", { class: "chip" + (q.priority === "높음" ? " warn" : ""), text: q.priority }),
-      el("span", { class: "chip", text: q.type }), el("span", { class: "note", text: "전달: " + q.route.map(r => PERSONAS[r]).join(" · ") })),
-      el("div", { class: "note", text: q.why }), el("div", { class: "draft", text: q.draft }), q.to ? el("div", { class: "note", text: "수신: " + q.to }) : null);
-    if (rec.sentAt) box.append(el("div", { class: "note", text: `발송함 · ${new Date(rec.sentAt).toLocaleString("ko-KR")}` }));
-    if (rec.answer) box.append(el("div", { class: "ans" }, el("b", { text: "발주처 답변 " }), el("span", { class: "note", text: new Date(rec.answeredAt).toLocaleString("ko-KR") }), el("div", { text: rec.answer })));
-    if (can && !rec.answer) {
-      const btns = el("div", { class: "btns", style: "display:flex;gap:8px;flex-wrap:wrap" });
-      if (!rec.sentAt) btns.append(el("button", { class: "btn", onclick: () => saveInquiry(it, d, q, { sentAt: new Date().toISOString(), sentBy: me() }) }, "발송했다고 표시"));
-      const ta = el("textarea", { id: `ans-${k}-${q.id}`, placeholder: "발주처 답변을 붙여 넣으세요" });
-      ta.value = S.drafts[`a:${k}:${q.id}`] || ""; ta.addEventListener("input", () => S.drafts[`a:${k}:${q.id}`] = ta.value);
-      btns.append(el("button", { class: "btn primary", onclick: () => { if (!ta.value.trim()) { toast("답변 내용을 입력해 주세요."); return } answer(it, d, q, ta.value.trim()) } }, "답변 저장·담당자 전달"));
-      box.append(ta, btns);
-    }
-    wrap.append(box);
-  }
-}
-async function saveInquiry(it, d, q, patch) {
-  const k = key(it.id), doc = S.inquiries[k] || { notice: it.id, items: [] };
-  const items = doc.items.some(x => x.qid === q.id) ? doc.items.map(x => x.qid === q.id ? { ...x, ...patch } : x) : [...doc.items, { qid: q.id, ...patch }];
-  await queued("inquiries/" + k, () => S.db.doc("inquiries/" + k).set({ notice: it.id, items }));
-}
-async function answer(it, d, q, text) {
-  const k = key(it.id);
-  await saveInquiry(it, d, q, { answer: text, answeredAt: new Date().toISOString(), answeredBy: me() });
-  const doc = S.tasks[k]; if (doc) {
-    const add = q.route.filter(p => !doc.items.some(t => t.id === `${p}-${q.id}`)).map(p => ({ id: `${p}-${q.id}`, persona: p,
-      title: `발주처 답변 반영: ${q.id} ${q.type}`, detail: text, basis: [q.draft], status: "todo", origin: "inquiry:" + q.id }));
-    if (add.length) await queued("tasks/" + k, () => S.db.doc("tasks/" + k).set({ ...doc, items: [...doc.items, ...add] }));
-  }
-  delete S.drafts[`a:${k}:${q.id}`];
-  toast(`답변을 저장하고 ${q.route.map(r => PERSONAS[r]).join("·")}에게 전달했습니다.`);
-}
-
-// ---------- 역할 ----------
-function renderRoles() {
-  const seg = document.getElementById("role-seg"); seg.replaceChildren();
-  document.getElementById("who-name").textContent = me();
-  // 통합만 다른 담당자 화면으로 바꿔 볼 수 있음. 나머지는 자기 화면 고정
-  const show = isAll();
-  seg.hidden = !show; document.getElementById("role-label").hidden = !show;
-  if (!show) return;
-  for (const [k, v] of Object.entries(PERSONAS)) seg.append(el("button", { "aria-pressed": String(S.role === k),
-    onclick: () => { S.role = k; store.set("role", k); renderRoles(); renderDetail() } }, v));
-}
-function setSync(s, msg) { S.sync = s; document.getElementById("sync-dot").className = "dot" + (s === "on" ? " on" : s === "off" ? " off" : "");
-  document.getElementById("sync-txt").textContent = msg; if (S.data) renderDetail() }
+// 상태 → 표시
+function decisionOf(it) { const d = S.decisions[key(it.id)]; return d ? d.value : "결정 대기" }
+function decisionChip(v) { return el("span", { class: "chip " + (v === "참여" ? "seal" : v === "결정 대기" ? "ok" : "b"), text: v === "결정 대기" ? "승인 대기" : v }) }
+const QUAL = { "충족": "fill-ok", "해당 없음": "fill-c", "유의": "fill-b", "확인필요": "fill-warn", "DB 최신화 필요": "fill-warn", "미충족": "seal" };
+const WIKI = { "있음": "fill-ok", "일부 있음": "fill-ok", "확인 필요": "fill-b", "없음": "fill-warn", "공고 조건": "fill-c", "대조 불필요": "fill-c" };
+const ITEM = { "확인": "ok", "확인 필요": "b", "자료 없음": "warn" };
+const WIKI_HELP = { "있음": "위키에 원자료로 확인된 값이 있음", "일부 있음": "확인된 값도 있지만 없는 자료도 있음", "확인 필요": "위키에 있으나 값이 확정 전(충돌·미확인)", "없음": "위키에 관련 회사 정보가 없음", "공고 조건": "공고 쪽 조건이라 대조 불필요", "대조 불필요": "공고에 이 조건이 없음" };
 
 // ---------- Firebase (Hosting의 /__/firebase/init.json으로 설정을 받음) ----------
 const V = "https://www.gstatic.com/firebasejs/11.10.0/";
@@ -427,42 +191,38 @@ async function firebase() {
   const { initializeApp } = await import(V + "firebase-app.js");
   const A = await import(V + "firebase-auth.js");
   const F = await import(V + "firebase-firestore.js");
-  const config = await (await fetch("/__/firebase/init.json")).json();
+  const res = await fetch("/__/firebase/init.json");
+  if (!res.ok) throw new Error("Firebase 설정을 받지 못했습니다(firebase serve 또는 Hosting 주소로 여세요)");
+  const config = await res.json();
   if (!["localhost", "127.0.0.1"].includes(location.hostname)) config.authDomain = location.host;
   const app = initializeApp(config);
   FB = { A, F, auth: A.getAuth(app), db: F.getFirestore(app) };
   return FB;
 }
 
-// ---------- 로그인 (시연용 역할 버튼, 익명 로그인) ----------
+// ---------- 로그인 ----------
 function showLogin(msg) {
   document.getElementById("main").hidden = true; document.getElementById("login").hidden = false;
   const box = document.getElementById("accounts"); box.replaceChildren();
   for (const [k, a] of Object.entries(ACCOUNTS))
-    box.append(el("button", { class: "acct" + (k === "all" ? " all" : ""), onclick: e => login(k, e.currentTarget) }, el("b", { text: a.label }), el("span", { text: a.desc })));
+    box.append(el("button", { class: "acct" + (k === "all" ? " all" : ""), onclick: () => login(k) }, el("b", { text: a.label }), el("span", { text: a.desc })));
   if (msg) toast(msg);
 }
-async function login(account, btn) {
+async function login(account) {
   document.querySelectorAll(".acct").forEach(b => b.disabled = true);
   try {
     const { A, auth } = await firebase();
     if (!auth.currentUser) await A.signInAnonymously(auth);
-    store.set("account", account);
-    S.account = account; S.role = ACCOUNTS[account].persona || (PERSONAS[store.get("role")] ? store.get("role") : "ceo");
+    store.set("account", account); S.account = account;
     await boot();
   } catch (e) {
     document.querySelectorAll(".acct").forEach(b => b.disabled = false);
     toast("들어가지 못했습니다: " + (e.code || e.message));
   }
 }
-async function logout() {
-  store.set("account", ""); S.account = null;
-  for (const u of S.unsubs || []) u(); S.unsubs = [];
-  showLogin();
-}
+function logout() { store.set("account", ""); S.account = null; S.unsubs.forEach(u => u()); S.unsubs = []; location.hash = ""; showLogin() }
 
 // ---------- 데이터 ----------
-function fromHash() { const m = location.hash.match(/^#n-(.+)$/); if (!m || !S.data) return; const it = S.data.list.find(x => key(x.id) === m[1]); if (it && it.id !== S.sel) { S.sel = it.id; S.tab = store.get("tab:" + it.id) || "summary"; renderList(); renderDetail() } }
 async function loadData() {
   const { F, db } = await firebase();
   const [sum, det] = await Promise.all([F.getDoc(F.doc(db, PREFIX + "site", "summary")), F.getDocs(F.collection(db, PREFIX + "site_details"))]);
@@ -470,47 +230,211 @@ async function loadData() {
   const details = {}; det.forEach(d => { const v = d.data(); details[v.id || d.id] = v });
   return { ...sum.data(), details };
 }
-async function boot() {
-  document.getElementById("login").hidden = true; document.getElementById("main").hidden = false;
-  S.filter = store.get("filter") || "all";
-  renderRoles(); renderFilters();
-  document.getElementById("list").replaceChildren(el("li", { class: "empty", text: "공고 목록을 불러오는 중…" }));
-  try { S.data = await loadData() } catch (e) {
-    document.getElementById("list").replaceChildren(el("li", { class: "empty", text: "공고 데이터를 불러오지 못했습니다: " + (e.code || e.message) })); return }
-  renderList(); fromHash();
-  if (!S.sel && matchMedia("(min-width: 980px)").matches) { const first = S.data.list.find(x => x.has_detail); if (first) { S.sel = first.id; renderList(); renderDetail() } }
-  connect();
-}
-async function connect() {
+async function subscribe() {
   const { F, db } = await firebase();
-  // 기존 화면 코드가 쓰는 모양(S.db.doc(경로).set(값))을 Firestore에 맞춤. 경로 앞에 proposal_를 붙임
-  S.db = { doc: path => ({ set: data => F.setDoc(F.doc(db, PREFIX + path), data) }) };
-  for (const u of S.unsubs || []) u(); S.unsubs = [];
-  const pending = new Set(["decisions", "tasks", "inquiries"]);
-  setSync("loading", "공유 저장소 연결 중…");
-  for (const col of ["decisions", "tasks", "inquiries"]) {
-    S.unsubs.push(F.onSnapshot(F.collection(db, PREFIX + col), { includeMetadataChanges: true }, snap => {
-      const m = {}; snap.forEach(doc => m[doc.id] = doc.data()); S[col] = m;
-      if (!snap.metadata.fromCache) pending.delete(col);
-      if (!pending.size && S.sync !== "on") setSync("on", "공유 저장소 연결됨");
-      renderList(); renderDetail();
-    }, err => setSync("off", "공유 저장소 오류(" + err.code + ") · 읽기 전용")));
+  S.unsubs.forEach(u => u()); S.unsubs = [];
+  setSync("loading", "결정 기록 연결 중…");
+  S.unsubs.push(F.onSnapshot(F.collection(db, PREFIX + "decisions"), { includeMetadataChanges: true }, snap => {
+    const m = {}; snap.forEach(d => m[d.id] = d.data()); S.decisions = m;
+    if (!snap.metadata.fromCache) setSync("on", "결정 기록 연결됨");
+    render();
+  }, err => setSync("off", "결정 기록 오류(" + err.code + ") · 읽기 전용")));
+}
+async function decide(it, value, reason) {
+  const { F, db } = await firebase();
+  try {
+    await F.setDoc(F.doc(db, PREFIX + "decisions", key(it.id)), { notice: it.id, value, reason, by: me(), at: new Date().toISOString() });
+    delete S.drafts[it.id];
+    toast(`${value}로 기록했습니다.`);
+  } catch (e) { toast("저장하지 못했습니다: " + (e.code || e.message)) }
+}
+
+// ---------- 화면 전환(주소 #/ · #/n/<id>) ----------
+function route() { const m = location.hash.match(/^#\/n\/(.+)$/); return m ? decodeURIComponent(m[1]) : null }
+function render() {
+  if (!S.data) return;
+  const id = route(), view = document.getElementById("view");
+  const it = id && S.data.list.find(x => x.id === id);
+  view.replaceChildren(it ? detailView(it) : listView());
+}
+
+// ---------- 1. 공고 표 ----------
+function listView() {
+  const all = S.data.list;
+  const rows = all.filter(it => S.filter === "all" || (S.filter === "wait" && decisionOf(it) === "결정 대기") ||
+    (S.filter === "go" && decisionOf(it) === "참여") || (S.filter === "A" && it.grade === "A"));
+  const cnt = v => all.filter(it => decisionOf(it) === v).length;
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "목록 거르기" });
+  for (const [k, label] of [["all", `전체 ${all.length}`], ["wait", `승인 대기 ${cnt("결정 대기")}`], ["go", `참여 ${cnt("참여")}`], ["A", "A등급"]])
+    seg.append(el("button", { "aria-pressed": String(S.filter === k), onclick: () => { S.filter = k; store.set("filter", k); render() } }, label));
+  const tb = el("tbody");
+  for (const it of rows) {
+    const open = () => { location.hash = "#/n/" + encodeURIComponent(it.id) };
+    const link = https(it.url);
+    tb.append(el("tr", { tabindex: "0", onclick: open, onkeydown: e => { if (e.key === "Enter") open() } },
+      el("td", { class: "name c-name" }, it.name, el("div", { class: "sub" }, [it.org, it.budget ? won(it.budget) : null].filter(Boolean).join(" · ")),
+        it.sample ? el("span", { class: "chip", style: "margin-top:4px", text: "시연 공고(파일 업로드)" }) : null),
+      el("td", { class: "c-grade" }, el("span", { class: "grade g-" + it.grade, title: "등급: 회사 사업 라인 적합도", text: it.grade }),
+        el("div", { class: "num sub", text: it.priority != null ? `추천도 ${Math.round(it.priority)}` : "추천도 -" })),
+      el("td", { class: "c-rest", "data-l": "마감" }, ddayChip(it.deadline), el("div", { class: "sub num", text: it.deadline || "" })),
+      el("td", { class: "c-rest", "data-l": "대표 승인" }, decisionChip(decisionOf(it))),
+      el("td", { class: "c-rest go", "data-l": "바로 가기" }, link ? el("a", { href: link, target: "_blank", rel: "noopener", onclick: e => e.stopPropagation() }, "나라장터 ↗") : el("span", { class: "note", text: "원문 파일" }))));
   }
+  if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: "5", class: "empty", text: "조건에 맞는 공고가 없습니다." })));
+  return el("div", { class: "panel" },
+    el("div", { class: "list-head" }, el("h2", { text: "제안 작성 추천 공고" }), seg),
+    el("div", { class: "tbl" }, el("table", { class: "notices" },
+      el("thead", {}, el("tr", {}, ...["공고", "등급 (추천도)", "마감", "대표 승인", "바로 가기"].map(h => el("th", { text: h })))), tb)),
+    el("p", { class: "note", style: "padding:10px 14px;margin:0", text: `매일 08:00 수집 · 데이터 기준 ${S.data.generated_at?.replace("T", " ") || "-"} · 행을 누르면 상세로 이동합니다.` }));
+}
+
+// ---------- 2. 공고 상세 ----------
+function detailView(it) {
+  const d = S.data.details[it.id];
+  const wrap = el("div");
+  wrap.append(el("div", { class: "crumb" }, el("a", { href: "#/" }, "← 공고 목록")));
+  const link = https(it.url);
+  wrap.append(el("div", { class: "panel" }, el("div", { class: "d-head" },
+    el("h2", { text: it.name }),
+    el("div", { class: "d-meta" }, el("span", { class: "grade g-" + it.grade, text: it.grade + "등급" }),
+      el("span", { class: "chip", text: it.priority != null ? `추천도 ${Math.round(it.priority)}` : "시연 공고" }), ddayChip(it.deadline), decisionChip(decisionOf(it)),
+      el("span", { text: it.org }), link ? el("a", { href: link, target: "_blank", rel: "noopener" }, "나라장터 원문 ↗") : null),
+    el("p", { class: "note", style: "margin:0", text: `추천 근거: ${it.lines || "사업 라인 직접 일치 없음"}${it.evidence ? " · " + it.evidence : ""}${it.caution ? " · 주의: " + it.caution : ""}` }))));
+  if (!d) {
+    wrap.append(el("section", { class: "card", style: "margin-top:16px" }, el("p", { text: "아직 자격 검토·RFP 추출 전인 공고입니다. 매일 08:00 수집 때 새 A·B 공고는 자동으로 요약이 만들어집니다." })));
+    return wrap;
+  }
+  const main = el("div", { style: "display:flex;flex-direction:column;gap:16px;min-width:0" }, summaryCard(d), qualCard(d), similarCard(d));
+  const aside = el("div", { class: "aside" }, decisionCard(it, d), wikiSummaryCard(d));
+  wrap.append(el("div", { class: "detail" }, main, aside));
+  return wrap;
+}
+
+function summaryCard(d) {
+  const info = d.info || {}, ev = d.evaluation || { items: [], notes: [] }, b = d.burden || {};
+  const sec = el("section", { class: "card" }, el("h3", {}, "요약"));
+  sec.append(el("dl", { class: "kv" }, ...[["사업금액", info["사업금액"]], ["사업기간", info["사업기간"]], ["제출마감", info["제출마감"]],
+    ["평가비율", info["평가비율"]], ["계약방식", info["계약방식"]], ["질의 마감", d.inquiry?.deadline || "명시 없음"]]
+    .filter(([, v]) => v).map(([k, v]) => el("div", {}, el("dt", { text: k }), el("dd", { text: v })))));
+  if (d.work?.core?.length) sec.append(el("div", {}, el("b", { style: "font-size:.85rem", text: "무엇을 하는 사업인가" }), el("span", { class: "note", text: " (요구사항이 몰린 목차)" }),
+    el("ul", { class: "plain", style: "margin-top:4px" }, d.work.core.map(c => el("li", {}, el("b", { text: c.title }), c.guide ? ` — ${c.guide}` : "", el("span", { class: "note", text: ` (요구사항 ${c.reqs}건)` }))))));
+  let scored = ev.items.filter(e => typeof e.score === "number");
+  if (scored.length > 1) scored = scored.filter(e => !(e.score >= 100 || /\+/.test(e.name)));  // 합계 행 제외
+  if (scored.length) {
+    const max = Math.max(...scored.map(e => e.score), 1);
+    const bars = el("div", { class: "bars" });
+    for (const e of scored.slice(0, 8)) bars.append(el("div", { class: "bar" }, el("span", { text: e.name + (e.kind === "정량" ? " · 정량(증빙)" : "") }),
+      el("span", { class: "num", style: "text-align:right", text: `${e.score}점` }), el("span", { class: "track" }, el("span", { class: "fill" + (e.kind === "정량" ? " q" : ""), style: `width:${(e.score / max) * 100}%` }))));
+    sec.append(el("div", {}, el("b", { style: "font-size:.85rem", text: `평가 방식 — 총점 ${ev.total ?? "?"}점` }), el("div", { style: "margin-top:6px" }, bars)));
+  }
+  sec.append(el("p", { class: "note", style: "margin:0", text: `준비 부담: 제출서류 ${b.docs ?? "?"}건 · 과업 요구사항 ${b.reqs ?? "?"}건 · 제안서 목차 ${b.toc ?? "?"}항목 · 발주처 질의 초안 ${b.questions ?? "?"}건` }));
+  return sec;
+}
+
+// 자격 판정이 '해당 없음'(공고에 그 조건이 없음)이면 회사 정보도 필요 없으므로 위키 대조에서 뺌
+const wikiOf = (d, c) => c.status === "해당 없음" ? { level: "대조 불필요", pages: [] } : (d.wiki?.checks?.[c.id] || { level: "공고 조건", pages: [] });
+const isIssue = (d, c) => !["충족", "해당 없음"].includes(c.status) || ["없음", "확인 필요", "일부 있음"].includes(wikiOf(d, c).level);
+function pageCounts(p) { const c = p.counts || {}; return [["확인", c["확인"]], ["확인 필요", c["확인 필요"]], ["자료 없음", c["자료 없음"]]].filter(([, n]) => n).map(([k, n]) => `${k} ${n}`).join(" · ") }
+function wikiCell(w) {
+  const box = el("div", {}, el("span", { class: "chip " + (WIKI[w.level] || ""), title: WIKI_HELP[w.level] || "", text: w.level }));
+  if (w.note && w.level !== "대조 불필요") box.append(el("div", { class: "pages", text: w.note }));
+  if (w.pages?.length) {
+    const det = el("details", { class: "pages" }, el("summary", { text: `위키 근거 ${w.pages.length}페이지 보기` }));
+    for (const p of w.pages) det.append(el("div", { style: "margin-top:6px" }, el("b", { style: "color:var(--ink)", text: p.title }), el("span", { text: pageCounts(p) ? `  (${pageCounts(p)})` : "" }),
+      el("ul", { class: "plain", style: "margin-top:2px" }, (p.items || []).slice(0, 8).map(it => el("li", {},
+        el("span", { class: "chip " + (ITEM[it.cls] || ""), style: "margin-right:4px", text: it.cls }), `${it.label}: ${it.value || "-"}`)))));
+    box.append(det);
+  }
+  return box;
+}
+function qualCard(d) {
+  const q = d.qualification || { checks: [] };
+  const issues = c => isIssue(d, c);
+  const shown = q.checks.filter(c => S.qualFilter === "all" || issues(c));
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "자격 항목 거르기" });
+  for (const [k, label] of [["issues", `살펴볼 항목 ${q.checks.filter(issues).length}`], ["all", `전체 ${q.checks.length}`]])
+    seg.append(el("button", { "aria-pressed": String(S.qualFilter === k), onclick: () => { S.qualFilter = k; render() } }, label));
+  const tb = el("tbody");
+  for (const c of shown) {
+    const w = wikiOf(d, c);
+    tb.append(el("tr", { class: issues(c) ? "" : "ok-row" },
+      el("td", { class: "num", text: c.id }),
+      el("td", { style: "min-width:110px" }, el("b", { text: c.name })),
+      el("td", {}, el("span", { class: "chip " + (QUAL[c.status] || ""), text: c.status })),
+      el("td", { class: "reason" }, c.reason ? c.reason + (c.owner ? ` (확인: ${c.owner})` : "") : "-", c.basis ? el("div", { class: "basis", text: "공고 근거: " + c.basis }) : null),
+      el("td", { class: "wiki" }, wikiCell(w))));
+  }
+  if (!shown.length) tb.append(el("tr", {}, el("td", { colspan: "5", class: "empty", text: "살펴볼 항목이 없습니다." })));
+  return el("section", { class: "card" },
+    el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center" },
+      el("h3", {}, "참여 자격 · 위키 보유 정보", el("small", { text: `종합 추천: ${q.recommendation || "-"}` })), seg),
+    el("p", { class: "note", style: "margin:0", text: "왼쪽은 공고 조건에 대한 자격 판정(STEP 02), 오른쪽은 그 항목에 필요한 회사 정보가 위키(llm-wiki)에 있는지입니다. 위키 표의 값마다 '확인(원자료로 확인·문서 간 일치)·확인 필요(충돌·미확인)·자료 없음'으로 나눴고, 정합성 확인 앱에서 확정한 값은 '확인'으로 봅니다." }),
+    el("div", { class: "tbl" }, el("table", { class: "qual" },
+      el("thead", {}, el("tr", {}, ...["", "항목", "자격 판정", "사유", "위키 보유"].map(h => el("th", { text: h })))), tb)));
+}
+
+function similarCard(d) {
+  const sim = d.wiki?.similar || [];
+  const sec = el("section", { class: "card" }, el("h3", {}, "위키의 유사 실적·지난 입찰", el("small", { text: "공고명 단어 겹침으로 고른 추정" })));
+  if (!sim.length) { sec.append(el("p", { class: "note", style: "margin:0", text: "공고명과 겹치는 실적·지난 입찰 페이지가 없습니다. 실적 요건이 있으면 인접 실적을 따로 찾아야 합니다." })); return sec }
+  for (const s of sim) sec.append(el("div", { class: "sim" }, el("b", { text: s.title }), el("span", { class: "note", text: "  겹친 단어: " + s.match.join(", ") }), s.summary ? el("p", { text: s.summary }) : null));
+  return sec;
+}
+
+function wikiSummaryCard(d) {
+  const w = d.wiki || {};
+  const sec = el("section", { class: "card" }, el("h3", {}, "위키 보유 정보 요약"));
+  if (!w.available) { sec.append(el("p", { class: "note", text: w.note || "위키 대조 결과가 없습니다." })); return sec }
+  const views = (d.qualification?.checks || []).map(c => wikiOf(d, c)), c = {};
+  views.forEach(v => c[v.level] = (c[v.level] || 0) + 1);
+  c["있음"] = (c["있음"] || 0) + (c["일부 있음"] || 0);
+  sec.append(el("div", { class: "summary-wiki" }, ...[["있음", "있음·일부 있음 — 위키에 확인된 값이 있음"], ["확인 필요", "확인 필요 — " + WIKI_HELP["확인 필요"]],
+    ["없음", "없음 — " + WIKI_HELP["없음"]], ["공고 조건", "공고 조건 — " + WIKI_HELP["공고 조건"]]].map(([k, t]) => el("div", {}, el("b", { text: c[k] || 0 }), el("span", { text: t })))));
+  if (c["대조 불필요"]) sec.append(el("p", { class: "note", style: "margin:0", text: `공고에 조건이 없어 대조하지 않은 항목 ${c["대조 불필요"]}건` }));
+  const pending = [...new Set(views.flatMap(x => x.pending_facts || []))];
+  if (pending.length) sec.append(el("p", { class: "note", style: "margin:0", text: `정합성 확인 앱에서 확정이 필요한 값 ${pending.length}건: ${pending.join(", ")}` }));
+  return sec;
+}
+
+function decisionCard(it, d) {
+  const dec = S.decisions[key(it.id)];
+  const sec = el("section", { class: "card decision" }, el("h3", {}, "대표 결정", el("small", { text: "이 공고에 제안서를 쓸까요?" })));
+  if (dec) sec.append(el("div", { class: "stamp" }, el("div", { class: "mark" + (dec.value === "참여" ? "" : " no"), text: dec.value }),
+    el("div", {}, el("div", { class: "note", text: `${new Date(dec.at).toLocaleString("ko-KR")} · ${dec.by || "대표"}` }), dec.reason ? el("div", { text: "사유: " + dec.reason }) : null)));
+  sec.append(el("p", { class: "note", style: "margin:0", text: `자격 종합 추천: ${d.qualification?.recommendation || "-"}` }));
+  if (!canDecide()) { sec.append(el("p", { class: "note", style: "margin:0", text: dec ? "결정은 대표만 바꿀 수 있습니다." : "대표의 결정을 기다리는 중입니다." })); return sec }
+  const ta = el("textarea", { "aria-label": "결정 사유", placeholder: "사유 (예: 지역 제한 충족 확인 필요, 유사 실적 2건 보유)" });
+  ta.value = S.drafts[it.id] || ""; ta.addEventListener("input", () => S.drafts[it.id] = ta.value);
+  const ok = S.sync === "on";
+  sec.append(ta, el("div", { class: "btns" }, ...[["참여", "btn primary"], ["보류", "btn"], ["불참", "btn"]].map(([v, cls]) =>
+    el("button", { class: cls, disabled: !ok, onclick: () => decide(it, v, ta.value.trim()) }, dec ? `${v}로 바꾸기` : v))));
+  if (!ok) sec.append(el("p", { class: "note", style: "margin:0", text: "결정 기록에 연결되지 않아 저장할 수 없습니다." }));
+  return sec;
 }
 
 // ---------- 시작 ----------
+async function boot() {
+  document.getElementById("login").hidden = true; document.getElementById("main").hidden = false;
+  document.getElementById("who-name").textContent = me();
+  S.filter = store.get("filter") || "all";
+  document.getElementById("view").replaceChildren(el("div", { class: "empty", text: "공고 목록을 불러오는 중…" }));
+  try { S.data = await loadData() } catch (e) {
+    document.getElementById("view").replaceChildren(el("div", { class: "empty", text: "공고 데이터를 불러오지 못했습니다: " + (e.code || e.message) })); return }
+  render(); subscribe();
+}
 async function start() {
   document.getElementById("logout").addEventListener("click", logout);
-  addEventListener("hashchange", fromHash);
+  addEventListener("hashchange", () => { render(); scrollTo(0, 0) });
   const saved = store.get("account");
   if (!ACCOUNTS[saved]) { showLogin(); return }
   try {
-    const { A, auth } = await firebase();
+    const { auth } = await firebase();
     await auth.authStateReady();
     if (!auth.currentUser) { showLogin(); return }
-    S.account = saved; S.role = ACCOUNTS[saved].persona || (PERSONAS[store.get("role")] ? store.get("role") : "ceo");
-    await boot();
+    S.account = saved; await boot();
   } catch (e) { showLogin("Firebase에 연결하지 못했습니다: " + (e.code || e.message)) }
 }
 start();
 </script>
+</body>
+</html>
