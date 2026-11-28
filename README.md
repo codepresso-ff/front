@@ -30,6 +30,12 @@ https://codepresso-proposal-v0.web.app (Firebase Hosting, 프로젝트 `factchec
 - 발주처 문의·답변 화면은 아직 없습니다(다음 단계). 역할 이름은 백엔드 페르소나와 맞췄습니다: biz=사업운영팀 매니저(제안담당자), edu=교육기획팀장, admin=경영지원팀장.
 - 링크를 아는 사람은 공고 요약과 발주처 담당자 연락처(공개 공고 정보)를 볼 수 있습니다. 검색엔진 노출은 `X-Robots-Tag: noindex`로 막았습니다.
 
+5. **회사 정보** (`#/company`, 위 탭): 회사가 가진 정보와 정합성 현황.
+   - 위 숫자: 정합성 미완료(충돌·미확인·재확인) · 확정된 값 · 위키 보유 값(확인/확인 필요/자료 없음) · 마지막 결정 시각 · 위키 갱신일.
+   - **정합성 미완료**: 정합성 확인 앱의 `facts` 중 확정 전 항목. 후보 값·근거 종류(A~E)·확인 질문·버전·마지막 변경, 항목별 결정 기록(`logs`). '확정된 값도 보기'로 확정 항목까지.
+   - **회사 정보**: 위키 엔티티 페이지의 '핵심 값' 표(회사·인증·실적·인력·커리큘럼·지난 입찰). 페이지마다 갱신일·작성일·근거 문서. 정합성 앱에서 확정된 값은 위키 값 대신 보여 주고 위키 기록을 함께 적습니다. 검색, '확인 필요·자료 없음만' 거르기.
+   - **변경 기록**: 정합성 앱 결정·의견(실시간)과 위키 자료 반영 기록(log.md의 ingest·resolve 등, 구조 작업 제외)을 시간순으로.
+
 ## 데이터
 
 Firebase 프로젝트 `factcheck-s05-e871f5`의 `(default)` DB입니다. 정합성 확인 앱(`facts`·`logs`)과 같은 DB라 이 프로젝트의 컬렉션은 모두 `proposal_`로 시작합니다. 백엔드가 매일 08:00 실행 뒤 올리므로 화면은 다시 배포하지 않아도 최신 데이터를 보여 줍니다.
@@ -37,6 +43,8 @@ Firebase 프로젝트 `factcheck-s05-e871f5`의 `(default)` DB입니다. 정합�
 | 용도 | Firestore | 화면 권한 |
 |---|---|---|
 | 공고 목록 | `proposal_site/summary` 문서의 `list` | 읽기 |
+| 회사 정보(위키 핵심 값·충돌·작업 기록) | `proposal_site/company` (백엔드 `agent/company_export.py`) | 읽기 |
+| 정합성 항목·결정 기록 | `facts`, `logs` (정합성 확인 앱) | 읽기(쓰기는 정합성 확인 앱에서) |
 | 공고 요약·자격 검토·위키 보유 판정·유사 실적 | `proposal_site_details/{공고번호-차수}` | 읽기 |
 | 대표 결정 | `proposal_decisions/{id}` | 읽기·쓰기(삭제 불가) |
 | 담당자 업무 진행·최종 승인 | `proposal_tasks/{공고 id}` — `{notice, items:[{id, persona, status, by, at, memos:[{id, text, vis, by, role, at, edited}]}], final:{by, at, note, edited}\|null, log:[최근 100건], updatedAt}` (`vis`: `"all"` 또는 역할 목록). 트랜잭션으로 한 항목씩 고침 | 읽기·쓰기(삭제 불가) |

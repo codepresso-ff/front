@@ -116,6 +116,25 @@ ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column;
 .stamp .mark.no { border-color: var(--c); color: var(--c) }
 .sim { border-top: 1px solid var(--line); padding-top: 8px } .sim:first-of-type { border-top: 0; padding-top: 0 }
 .sim b { font-size: .85rem } .sim p { margin: 2px 0 0; font-size: .76rem; color: var(--ink-2) }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px }
+.tabs a { padding: 8px 14px; text-decoration: none; color: var(--ink-2); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px }
+.tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--ink) }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 14px }
+.tile { background: var(--soft); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.tile b { font-family: var(--f-mono); font-size: 1.5rem; line-height: 1.2 } .tile b.sm { font-size: .95rem; font-family: var(--f-body) }
+.tile span { font-size: .8rem; font-weight: 600 } .tile small { font-size: .72rem; color: var(--ink-2) }
+.tile.warn b { color: var(--warn) } .tile.ok b { color: var(--ok) }
+table.facts td, table.co td { font-size: .82rem }
+.fid { font-family: var(--f-mono); font-size: .68rem; color: var(--ink-2) }
+.cand li { margin-bottom: 4px } .ev { font-family: var(--f-mono); font-size: .7rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--ink-2) }
+.q { font-size: .76rem; margin-top: 6px; border-left: 2px solid var(--b); padding-left: 6px }
+.sub { font-size: .75rem; color: var(--ink-2) }
+.co-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.search { flex: 1 1 260px; font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px }
+.co-page { border-top: 1px solid var(--line); padding-top: 8px } .co-page:first-of-type { border-top: 0; padding-top: 0 }
+.co-page > summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center }
+.timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px }
+.timeline > li { border-left: 2px solid var(--line); padding-left: 10px; display: flex; flex-direction: column; gap: 3px; font-size: .82rem }
 /* 담당자 업무 · 진행 · 최종 승인 */
 .task { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px } .task:first-of-type { border-top: 0; padding-top: 0 }
 .task-h { display: flex; flex-wrap: wrap; gap: 6px; align-items: center } .task-h b { font-size: .88rem }
@@ -159,7 +178,7 @@ ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column;
 
 <div class="wrap" id="main" hidden>
   <header class="top">
-    <div class="brand"><h1>러닝메이트랩 제안 데스크 <span class="badge-v0">v0</span></h1><small>추천 공고 → 대표 참여 결정 → 담당자 업무 → 대표 최종 승인</small></div>
+    <div class="brand"><h1>러닝메이트랩 제안 데스크 <span class="badge-v0">v0</span></h1><small>추천 공고 → 대표 참여 결정 → 담당자 업무 → 대표 최종 승인 · 회사 정보</small></div>
     <div class="who"><span class="seg theme-seg" role="group" aria-label="화면 테마"></span><span>로그인 <b id="who-name"></b></span><button class="linkbtn" id="logout">역할 바꾸기</button>
       <span><span class="dot" id="sync-dot"></span> <span id="sync-txt">연결 중…</span></span></div>
   </header>
@@ -178,7 +197,7 @@ const ACCOUNTS = {
   all:   { label: "통합",       desc: "모든 화면 · 모든 권한 (관리·시연용)" },
 };
 const PREFIX = "proposal_";  // 백엔드 firestore_sync의 컬렉션 접두어
-const S = { account: null, data: null, decisions: {}, tasks: {}, openP: {}, editing: null, pending: false, sync: "loading", filter: "all", qualFilter: "issues", drafts: {}, unsubs: [] };
+const S = { account: null, data: null, decisions: {}, tasks: {}, facts: null, logs: [], company: null, coTab: "open", coFilter: "all", coQuery: "", coShowDone: false, openP: {}, editing: null, pending: false, sync: "loading", filter: "all", qualFilter: "issues", drafts: {}, unsubs: [] };
 const canDecide = () => S.account === "ceo" || S.account === "all";
 const me = () => ACCOUNTS[S.account]?.label || "";
 
@@ -259,6 +278,7 @@ async function loadData() {
   const [sum, det] = await Promise.all([F.getDoc(F.doc(db, PREFIX + "site", "summary")), F.getDocs(F.collection(db, PREFIX + "site_details"))]);
   if (!sum.exists()) throw new Error("공고 목록(proposal_site/summary)이 아직 없습니다");
   const details = {}; det.forEach(d => { const v = d.data(); details[v.id || d.id] = v });
+  F.getDoc(F.doc(db, PREFIX + "site", "company")).then(c => { S.company = c.exists() ? c.data() : false; render() }, () => { S.company = false; render() });
   return { ...sum.data(), details };
 }
 async function subscribe() {
@@ -273,6 +293,14 @@ async function subscribe() {
   S.unsubs.push(F.onSnapshot(F.collection(db, PREFIX + "tasks"), snap => {
     const m = {}; snap.forEach(d => m[d.id] = d.data()); S.tasks = m; render();
   }, err => setSync("off", "업무 기록 오류(" + err.code + ") · 읽기 전용")));
+  // 정합성 확인 앱의 확인 항목·결정 기록(같은 DB). 회사 정보 탭이 씀(읽기만)
+  S.unsubs.push(F.onSnapshot(F.collection(db, "facts"), snap => {
+    S.facts = {}; snap.forEach(d => S.facts[d.id] = d.data()); render();
+  }, () => { S.facts = false; render() }));
+  S.unsubs.push(F.onSnapshot(F.collection(db, "logs"), snap => {
+    S.logs = []; snap.forEach(d => { const v = d.data(); S.logs.push({ ...v, id: d.id, at: v.at?.toDate ? v.at.toDate() : new Date(v.at) }) });
+    S.logs.sort((a, b) => b.at - a.at); render();
+  }, () => {}));
 }
 async function decide(it, value, reason) {
   const { F, db } = await firebase();
@@ -283,7 +311,7 @@ async function decide(it, value, reason) {
   } catch (e) { toast("저장하지 못했습니다: " + (e.code || e.message)) }
 }
 
-// ---------- 화면 전환(주소 #/ · #/n/<id>) ----------
+// ---------- 화면 전환(주소 #/ · #/n/<id> · #/company) ----------
 function route() { const m = location.hash.match(/^#\/n\/(.+)$/); return m ? decodeURIComponent(m[1]) : null }
 let composing = false;
 addEventListener("compositionstart", () => { composing = true });
@@ -295,7 +323,8 @@ function render() {
   const id = route(), view = document.getElementById("view");
   const it = id && S.data.list.find(x => x.id === id);
   const a = document.activeElement, k = a?.dataset?.k, sel = k ? [a.selectionStart, a.selectionEnd] : null, y = scrollY;
-  view.replaceChildren(it ? detailView(it) : listView());
+  const company = location.hash.startsWith("#/company");
+  view.replaceChildren(tabsNav(company ? "company" : "notices"), it ? detailView(it) : company ? companyView() : listView());
   if (k) { const n = view.querySelector(`[data-k="${CSS.escape(k)}"]`); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(...sel) } catch {} } scrollTo(0, y) }
 }
 
@@ -699,6 +728,150 @@ function finalCard(it, d) {
   const ta = draftTA(dk, { "aria-label": "최종 승인 의견", placeholder: "의견 (선택, 승인 뒤에도 고칠 수 있음)", disabled: !p.ready });
   sec.append(ta, el("button", { class: "btn primary", disabled: !p.ready || !ok, onclick: async () => { if (await setFinal(it, d, "approve", ta.value.trim())) delete S.drafts[dk] } }, "최종 승인"));
   if (!p.ready) sec.append(el("p", { class: "note", style: "margin:0", text: "남은 업무가 있어 아직 승인할 수 없습니다." }));
+  return sec;
+}
+
+// ---------- 4. 회사 정보 탭 (#/company) ----------
+// 위키 핵심 값(proposal_site/company, 백엔드가 매일 올림) + 정합성 확인 앱의 facts·logs(실시간).
+// 정합성 앱에서 '확정'된 값은 위키 값보다 우선해 보여 준다.
+const VERIFY_APP = "https://factcheck-s05-e871f5.web.app";
+const FACT_ST = { "확정": "fill-ok", "충돌": "seal", "미확인": "fill-warn", "재확인": "fill-b", "보류": "fill-c", "분리필요": "fill-b", "후보": "fill-c", "폐기": "fill-c" };
+const EVID = { A: "발주처 증빙", B: "인증서·상장 원본", C: "회사소개서", D: "내부 자료", E: "지난 제안서" };
+const day = d => d ? new Date(d).toLocaleString("ko-KR", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "-";
+const factLogs = fid => S.logs.filter(l => l.factId === fid);
+const isOpen = f => f.status !== "확정" && f.status !== "폐기";
+
+function tabsNav(cur) {
+  return el("nav", { class: "tabs", "aria-label": "화면" },
+    el("a", { href: "#/", "aria-current": cur === "notices" ? "page" : null }, "추천 공고"),
+    el("a", { href: "#/company", "aria-current": cur === "company" ? "page" : null }, "회사 정보"));
+}
+
+function companyView() {
+  const wrap = el("div", { style: "display:flex;flex-direction:column;gap:16px" });
+  const facts = S.facts ? Object.values(S.facts).sort((a, b) => (a.order ?? 99) - (b.order ?? 99)) : [];
+  const open = facts.filter(isOpen), done = facts.filter(f => f.status === "확정");
+  const co = S.company, items = co ? co.groups.flatMap(g => g.pages.flatMap(p => p.items)) : [];
+  const cls = c => items.filter(i => itemView(i).cls === c).length;
+  const lastLog = S.logs[0];
+  wrap.append(el("div", { class: "panel" }, el("div", { class: "list-head" }, el("h2", { text: "회사 정보 · 정합성 현황" }),
+      el("span", { class: "note", text: "위키(llm-wiki) 핵심 값과 정합성 확인 앱의 결정을 함께 보여 줍니다." })),
+    el("div", { class: "tiles" },
+      tile(open.length, "정합성 미완료", `충돌 ${facts.filter(f => f.status === "충돌").length} · 미확인 ${facts.filter(f => f.status === "미확인").length} · 재확인 ${facts.filter(f => f.status === "재확인").length}`, open.length ? "warn" : "ok"),
+      tile(done.length, "확정된 값", `정합성 항목 ${facts.length}건 중`),
+      tile(items.length, "위키 보유 값", co ? `확인 ${cls("확인")} · 확인 필요 ${cls("확인 필요")} · 자료 없음 ${cls("자료 없음")}` : "불러오는 중"),
+      tile(lastLog ? day(lastLog.at) : "결정 없음", "마지막 결정", lastLog ? `${lastLog.by} · ${lastLog.action}` : "정합성 앱 기록 0건", null, true),
+      tile(co?.wiki_updated || "-", "위키 갱신일", co ? `데이터 생성 ${day(co.generated_at)}` : "", null, true))));
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "회사 정보 보기" });
+  for (const [k, label] of [["open", `정합성 미완료 ${open.length}`], ["info", "회사 정보"], ["history", "변경 기록"]])
+    seg.append(el("button", { "aria-pressed": String(S.coTab === k), onclick: () => { S.coTab = k; render() } }, label));
+  seg.style.alignSelf = "flex-start"; wrap.append(seg);
+  if (S.facts === null || S.company === null) { wrap.append(el("div", { class: "empty", text: "불러오는 중…" })); return wrap }
+  wrap.append(S.coTab === "info" ? infoSection(co) : S.coTab === "history" ? historySection(co) : openSection(facts));
+  return wrap;
+}
+function tile(n, label, sub, tone, small) {
+  return el("div", { class: "tile" + (tone ? " " + tone : "") }, el("b", { class: small ? "sm" : "", text: n }), el("span", { text: label }), sub ? el("small", { text: sub }) : null);
+}
+
+// 위키 값 하나를 정합성 앱 상태와 합쳐 보여 줄 값
+function itemView(i) {
+  const f = i.fact && S.facts ? S.facts[i.fact] : null;
+  if (f?.status === "확정") return { value: f.value + (f.unit && !String(f.value).includes(f.unit) ? " " + f.unit : ""), cls: "확인", tag: "확정(정합성 앱)", tagCls: "fill-ok", f };
+  if (f) return { value: i.value, cls: "확인 필요", tag: `정합성 ${f.status}`, tagCls: FACT_ST[f.status] || "", f };
+  return { value: i.value, cls: i.cls, tag: i.status || i.cls, tagCls: ITEM[i.cls] === "ok" ? "fill-ok" : ITEM[i.cls] === "b" ? "fill-b" : "fill-warn" };
+}
+
+function openSection(facts) {
+  const shown = facts.filter(f => S.coShowDone || isOpen(f));
+  const sec = el("section", { class: "card" },
+    el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center" },
+      el("h3", {}, "정합성이 끝나지 않은 값", el("small", { text: "결정은 정합성 확인 앱에서 결정권자가 합니다" })),
+      el("label", { class: "note" }, el("input", { type: "checkbox", checked: S.coShowDone || null, onchange: e => { S.coShowDone = e.target.checked; render() } }), " 확정된 값도 보기")),
+    el("p", { class: "note", style: "margin:0" }, "후보 값 옆 글자는 근거 종류입니다(A 발주처 증빙 · B 인증서·상장 원본 · C 회사소개서 · D 내부 자료 · E 지난 제안서). ",
+      el("a", { href: VERIFY_APP, target: "_blank", rel: "noopener" }, "정합성 확인 앱 열기 ↗")));
+  if (S.facts === false) { sec.append(el("p", { class: "note", text: "정합성 항목을 읽지 못했습니다." })); return sec }
+  const tb = el("tbody");
+  for (const f of shown) {
+    const logs = factLogs(f.fact_id), last = logs[0];
+    tb.append(el("tr", {},
+      el("td", { style: "min-width:200px" }, el("b", { text: f.attribute }), el("div", { class: "sub", text: f.subject }), el("code", { class: "fid", text: f.fact_id })),
+      el("td", { style: "min-width:120px" }, el("span", { class: "chip " + (FACT_ST[f.status] || ""), text: f.status }), el("div", { class: "sub", text: `${f.grade} · ${f.decider}` }), f.issue_type ? el("div", { class: "sub", text: f.issue_type }) : null),
+      el("td", { style: "min-width:260px" }, f.status === "확정" ? el("b", { text: `${f.value}${f.unit ? " " + f.unit : ""}` }) :
+        (f.candidates || []).length ? el("ul", { class: "plain cand" }, f.candidates.map(c => el("li", {}, el("span", { class: "ev", title: EVID[c.evidence] || "", text: c.evidence }), " ", el("b", { text: c.value }), el("div", { class: "sub", text: `${c.source} · ${c.locator}` })))) :
+        el("span", { class: "note", text: "후보 없음" }), f.question && isOpen(f) ? el("div", { class: "q", text: "확인 질문: " + f.question }) : null, f.note ? el("div", { class: "sub", text: "비고: " + f.note }) : null),
+      el("td", { style: "min-width:150px" }, el("span", { class: "num", text: `v${f.version ?? 0}` }), el("div", { class: "sub", text: last ? `${day(last.at)} · ${last.by}` : "등록 후 변경 없음" }),
+        logs.length ? el("details", { class: "pages" }, el("summary", { text: `기록 ${logs.length}건` }), el("ul", { class: "plain" }, logs.map(l => logLine(l)))) : null)));
+  }
+  if (!shown.length) tb.append(el("tr", {}, el("td", { colspan: "4", class: "empty", text: "정합성이 끝나지 않은 값이 없습니다." })));
+  sec.append(el("div", { class: "tbl" }, el("table", { class: "facts" }, el("thead", {}, el("tr", {}, ...["항목", "상태", "현재 값 / 후보", "버전 · 마지막 변경"].map(h => el("th", { text: h })))), tb)));
+  return sec;
+}
+function logLine(l, tag = "li", what = "") {
+  const v = x => x == null ? "없음" : String(x);
+  return el(tag, {}, el("b", { text: `${what ? what + " — " : ""}${day(l.at)} · ${l.by} · ${l.action}` }),
+    l.action === "의견" ? null : el("div", { class: "sub", text: `${l.beforeStatus} → ${l.afterStatus}${l.beforeValue !== l.afterValue ? ` · 값 ${v(l.beforeValue)} → ${v(l.afterValue)}` : ""}` }),
+    l.reason ? el("div", { class: "sub", text: "이유: " + l.reason }) : null, l.evidence ? el("div", { class: "sub", text: "근거: " + l.evidence }) : null);
+}
+
+function infoSection(co) {
+  if (!co) return el("section", { class: "card" }, el("p", { class: "note", style: "margin:0", text: "위키 회사 정보(proposal_site/company)가 아직 올라오지 않았습니다. 백엔드 동기화 뒤에 보입니다." }));
+  const wrap = el("div", { style: "display:flex;flex-direction:column;gap:12px" });
+  const q = S.coQuery.trim().toLowerCase();
+  const search = el("input", { type: "search", class: "search", "data-k": "co-search", placeholder: "항목·값·페이지 검색 (예: ISO, 임직원, 정다솔)", "aria-label": "회사 정보 검색" });
+  search.value = S.coQuery; search.addEventListener("input", () => { S.coQuery = search.value; render() });
+  const seg = el("div", { class: "seg", role: "group", "aria-label": "값 거르기" });
+  for (const [k, label] of [["all", "전체"], ["issue", "확인 필요·자료 없음만"]])
+    seg.append(el("button", { "aria-pressed": String(S.coFilter === k), onclick: () => { S.coFilter = k; render() } }, label));
+  wrap.append(el("div", { class: "co-bar" }, search, seg));
+  let any = false;
+  for (const g of co.groups) {
+    const pages = g.pages.map(pg => ({ pg, items: pg.items.filter(i => {
+      const v = itemView(i);
+      if (S.coFilter === "issue" && v.cls === "확인") return false;
+      return !q || [pg.title, i.label, v.value, i.status].join(" ").toLowerCase().includes(q);
+    }) })).filter(x => x.items.length);
+    if (!pages.length) continue;
+    any = true;
+    const sec = el("section", { class: "card" }, el("h3", {}, g.label, el("small", { text: `${pages.length}쪽` })));
+    for (const { pg, items } of pages) {
+      const issues = pg.items.filter(i => itemView(i).cls !== "확인").length;
+      const det = el("details", { class: "co-page", open: (q || S.coFilter === "issue" || g.key === "company") || null },
+        el("summary", {}, el("b", { text: pg.title }),
+          el("span", { class: "sub", text: `갱신 ${pg.updated || "-"}${pg.created && pg.created !== pg.updated ? ` · 작성 ${pg.created}` : ""}` }),
+          issues ? el("span", { class: "chip fill-b", text: `확인 필요 ${issues}` }) : el("span", { class: "chip fill-ok", text: "모두 확인" })));
+      if (pg.summary) det.append(el("p", { class: "note", style: "margin:6px 0", text: pg.summary }));
+      const tb = el("tbody");
+      for (const i of items) {
+        const v = itemView(i);
+        tb.append(el("tr", {}, el("td", { style: "min-width:130px" }, el("b", { text: i.label })),
+          el("td", { style: "overflow-wrap:anywhere" }, v.value, v.f && v.f.status === "확정" && i.value !== v.value ? el("div", { class: "sub", text: "위키 기록: " + i.value }) : null),
+          el("td", {}, el("span", { class: "chip " + v.tagCls, text: v.tag }), v.f ? el("div", { class: "sub", text: (factLogs(i.fact)[0] ? `마지막 기록 ${day(factLogs(i.fact)[0].at)}` : "정합성 기록 없음") }) : null)));
+      }
+      det.append(el("div", { class: "tbl" }, el("table", { class: "co" }, el("thead", {}, el("tr", {}, ...["항목", "값", "상태"].map(h => el("th", { text: h })))), tb)));
+      if (pg.sources?.length) det.append(el("div", { class: "sub", style: "margin-top:6px" }, "근거 문서: " + pg.sources.map(s => s.path ? s.path.split("/").pop() : s.doc).join(", ")));
+      sec.append(det);
+    }
+    wrap.append(sec);
+  }
+  if (!any) wrap.append(el("div", { class: "empty", text: "조건에 맞는 값이 없습니다." }));
+  return wrap;
+}
+
+function historySection(co) {
+  const ev = [
+    ...S.logs.map(l => ({ at: l.at, src: "정합성 앱", title: `${S.facts?.[l.factId]?.attribute || l.factId} · ${l.action}`, body: logLine(l, "div", S.facts?.[l.factId] ? `${S.facts[l.factId].subject} · ${S.facts[l.factId].attribute}` : l.factId) })),
+    // 위키 기록은 날짜만 있으므로 그날 0시로 둔다(같은 날 앱 결정이 위에 옴). 구조 작업(schema)은 회사 정보 변경이 아니라 뺌
+    ...(co?.log || []).filter(w => w.op !== "schema").map(w => ({ at: new Date(w.date + "T00:00:00"), date: w.date, src: "위키", title: `${w.op} · ${w.title}`, lines: w.lines })),
+  ].sort((a, b) => b.at - a.at);
+  const sec = el("section", { class: "card" }, el("h3", {}, "변경 기록", el("small", { text: "정합성 앱 결정·의견(실시간) + 위키 자료 반영 기록(log.md의 ingest·resolve 등)" })));
+  if (co) sec.append(el("p", { class: "note", style: "margin:0", text: `위키 데이터는 백엔드가 매일 08:00 동기화합니다. 이번 데이터 생성 ${day(co.generated_at)}.` }));
+  if (!ev.length) { sec.append(el("p", { class: "note", text: "기록이 없습니다." })); return sec }
+  const ul = el("ul", { class: "timeline" });
+  for (const e of ev) ul.append(el("li", {},
+    el("div", {}, el("span", { class: "chip " + (e.src === "위키" ? "fill-c" : "fill-ok"), text: e.src }), " ", el("span", { class: "sub", text: e.date || day(e.at) })),
+    e.body ? e.body : el("div", {}, el("b", { text: e.title }), e.lines?.length ? el("ul", { class: "plain sub" }, e.lines.slice(0, 6).map(x => el("li", { text: x }))) : null)));
+  sec.append(ul);
   return sec;
 }
 
