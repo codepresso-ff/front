@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-/* v0 초기 기능 버전. 화면: 로그인(역할 버튼) → 공고 표 → 공고 상세(요약·참여자격·위키 보유 정보·대표 결정) */
+/* v0 초기 기능 버전. 화면: 로그인(역할 버튼) → 공고 표 → 공고 상세(요약·참여자격·위키 보유 정보·대표 결정 → 담당자 업무·진행 → 최종 승인) */
 :root {
   --bg: #f4f6f9; --paper: #ffffff; --ink: #1d2740; --ink-2: #4a5470; --line: #dde2ec; --soft: #eef1f7;
   --accent: #26407a; --seal: #c43a2f; --a: #1f7a5a; --a-bg: #e3f3ec; --b: #a26a12; --b-bg: #fbf0dc;
@@ -19,6 +19,7 @@
   --bg: #11151f; --paper: #171d2a; --ink: #e6e9f2; --ink-2: #a5adc2; --line: #2a3346; --soft: #1e2534;
   --accent: #8ea8ec; --seal: #ef6a5c; --a: #5fcf9f; --a-bg: #173528; --b: #e9b45a; --b-bg: #3a2c12;
   --c: #9aa1ad; --c-bg: #262b35; --warn: #f08a62; --warn-bg: #3a2118; --ok: #5fcf9f; color-scheme: dark } }
+:root[data-theme="light"] { color-scheme: light }
 :root[data-theme="dark"] {
   --bg: #11151f; --paper: #171d2a; --ink: #e6e9f2; --ink-2: #a5adc2; --line: #2a3346; --soft: #1e2534;
   --accent: #8ea8ec; --seal: #ef6a5c; --a: #5fcf9f; --a-bg: #173528; --b: #e9b45a; --b-bg: #3a2c12;
@@ -115,6 +116,32 @@ ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column;
 .stamp .mark.no { border-color: var(--c); color: var(--c) }
 .sim { border-top: 1px solid var(--line); padding-top: 8px } .sim:first-of-type { border-top: 0; padding-top: 0 }
 .sim b { font-size: .85rem } .sim p { margin: 2px 0 0; font-size: .76rem; color: var(--ink-2) }
+/* 담당자 업무 · 진행 · 최종 승인 */
+.task { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px } .task:first-of-type { border-top: 0; padding-top: 0 }
+.task-h { display: flex; flex-wrap: wrap; gap: 6px; align-items: center } .task-h b { font-size: .88rem }
+.task.done .task-h b { color: var(--ink-2) }
+.task .basis-list { font-size: .76rem; color: var(--ink-2) } .task .basis-list ul { margin: 4px 0 0 }
+.task > .seg { align-self: flex-start } .task > .seg button { min-width: 64px; text-align: center }
+.theme-seg button { padding: 3px 8px; font-size: .74rem }
+.login .theme-seg { align-self: flex-end }
+.memos { display: flex; flex-direction: column; gap: 6px }
+.memo-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .72rem; color: var(--ink-2); margin-top: 4px }
+.memo-act { display: inline-flex; gap: 10px; margin-left: auto }
+.memo-ed { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--line); border-radius: 6px; padding: 8px }
+.memo-ed textarea { min-height: 52px }
+.vis { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: .78rem } .vis label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer }
+.row { display: flex; flex-wrap: wrap; gap: 8px }
+.memo { font-size: .8rem; background: var(--soft); border-radius: 6px; padding: 6px 9px; overflow-wrap: anywhere }
+.who-line { font-size: .74rem; color: var(--ink-2) }
+.persona { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px }
+.persona > summary { cursor: pointer; display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: .85rem }
+.persona[open] > summary { margin-bottom: 10px }
+.persona .track { height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden } .persona .track span { display: block; height: 100%; background: var(--ok) }
+.persona.mine { border-color: var(--accent) }
+.big-prog { display: flex; align-items: baseline; gap: 8px } .big-prog b { font-size: 1.6rem; font-family: var(--f-mono) }
+.final.ready { border: 2px solid var(--seal) }
+.remain { font-size: .78rem; margin: 0; padding-left: 18px; color: var(--ink-2) }
+.feed { font-size: .76rem; color: var(--ink-2); margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 </style>
 </head>
@@ -122,6 +149,7 @@ ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column;
 
 <div class="login" id="login" hidden>
   <div class="card">
+    <span class="seg theme-seg" role="group" aria-label="화면 테마"></span>
     <h1>러닝메이트랩 제안 데스크 <span class="badge-v0">v0 초기 기능 버전</span></h1>
     <p>시연용 화면입니다. 실제 계정 없이 역할을 골라 들어갑니다. 고른 역할에 따라 보이는 화면과 할 수 있는 일이 달라집니다.</p>
     <div class="accounts" id="accounts"></div>
@@ -131,8 +159,8 @@ ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column;
 
 <div class="wrap" id="main" hidden>
   <header class="top">
-    <div class="brand"><h1>러닝메이트랩 제안 데스크 <span class="badge-v0">v0</span></h1><small>추천 공고 → 대표 검토·결정</small></div>
-    <div class="who"><span>로그인 <b id="who-name"></b></span><button class="linkbtn" id="logout">역할 바꾸기</button>
+    <div class="brand"><h1>러닝메이트랩 제안 데스크 <span class="badge-v0">v0</span></h1><small>추천 공고 → 대표 참여 결정 → 담당자 업무 → 대표 최종 승인</small></div>
+    <div class="who"><span class="seg theme-seg" role="group" aria-label="화면 테마"></span><span>로그인 <b id="who-name"></b></span><button class="linkbtn" id="logout">역할 바꾸기</button>
       <span><span class="dot" id="sync-dot"></span> <span id="sync-txt">연결 중…</span></span></div>
   </header>
   <main id="view"><div class="empty">불러오는 중…</div></main>
@@ -146,11 +174,11 @@ const ACCOUNTS = {
   ceo:   { label: "대표",       desc: "공고 검토 · 참여 결정" },
   biz:   { label: "제안담당자", desc: "제안서 작성 · 발주처 질의 · 업무 총괄" },
   edu:   { label: "교육기획",   desc: "커리큘럼 · 강사 구성" },
-  admin: { label: "사업운영",   desc: "제출서류 · 증빙 · 인력 자료" },
+  admin: { label: "경영지원",   desc: "제출서류 · 증빙 · 인력 자료" },
   all:   { label: "통합",       desc: "모든 화면 · 모든 권한 (관리·시연용)" },
 };
 const PREFIX = "proposal_";  // 백엔드 firestore_sync의 컬렉션 접두어
-const S = { account: null, data: null, decisions: {}, sync: "loading", filter: "all", qualFilter: "issues", drafts: {}, unsubs: [] };
+const S = { account: null, data: null, decisions: {}, tasks: {}, openP: {}, editing: null, pending: false, sync: "loading", filter: "all", qualFilter: "issues", drafts: {}, unsubs: [] };
 const canDecide = () => S.account === "ceo" || S.account === "all";
 const me = () => ACCOUNTS[S.account]?.label || "";
 
@@ -197,6 +225,9 @@ async function firebase() {
   if (!["localhost", "127.0.0.1"].includes(location.hostname)) config.authDomain = location.host;
   const app = initializeApp(config);
   FB = { A, F, auth: A.getAuth(app), db: F.getFirestore(app) };
+  // 로컬 시험용: localhost 에서 ?emu 를 붙이면 에뮬레이터(auth 9099, firestore 8080)에 연결(실제 DB를 건드리지 않음)
+  if (["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("emu")) {
+    A.connectAuthEmulator(FB.auth, "http://127.0.0.1:9099", { disableWarnings: true }); F.connectFirestoreEmulator(FB.db, "127.0.0.1", 8080) }
   return FB;
 }
 
@@ -239,6 +270,9 @@ async function subscribe() {
     if (!snap.metadata.fromCache) setSync("on", "결정 기록 연결됨");
     render();
   }, err => setSync("off", "결정 기록 오류(" + err.code + ") · 읽기 전용")));
+  S.unsubs.push(F.onSnapshot(F.collection(db, PREFIX + "tasks"), snap => {
+    const m = {}; snap.forEach(d => m[d.id] = d.data()); S.tasks = m; render();
+  }, err => setSync("off", "업무 기록 오류(" + err.code + ") · 읽기 전용")));
 }
 async function decide(it, value, reason) {
   const { F, db } = await firebase();
@@ -251,11 +285,18 @@ async function decide(it, value, reason) {
 
 // ---------- 화면 전환(주소 #/ · #/n/<id>) ----------
 function route() { const m = location.hash.match(/^#\/n\/(.+)$/); return m ? decodeURIComponent(m[1]) : null }
+let composing = false;
+addEventListener("compositionstart", () => { composing = true });
+addEventListener("compositionend", () => { composing = false; if (S.pending) setTimeout(render) });
 function render() {
   if (!S.data) return;
+  if (composing) { S.pending = true; return }  // 한글 조합 중에 다시 그리면 입력이 끊김
+  S.pending = false;
   const id = route(), view = document.getElementById("view");
   const it = id && S.data.list.find(x => x.id === id);
+  const a = document.activeElement, k = a?.dataset?.k, sel = k ? [a.selectionStart, a.selectionEnd] : null, y = scrollY;
   view.replaceChildren(it ? detailView(it) : listView());
+  if (k) { const n = view.querySelector(`[data-k="${CSS.escape(k)}"]`); if (n) { n.focus({ preventScroll: true }); try { n.setSelectionRange(...sel) } catch {} } scrollTo(0, y) }
 }
 
 // ---------- 1. 공고 표 ----------
@@ -278,13 +319,14 @@ function listView() {
         el("div", { class: "num sub", text: it.priority != null ? `추천도 ${Math.round(it.priority)}` : "추천도 -" })),
       el("td", { class: "c-rest", "data-l": "마감" }, ddayChip(it.deadline), el("div", { class: "sub num", text: it.deadline || "" })),
       el("td", { class: "c-rest", "data-l": "대표 승인" }, decisionChip(decisionOf(it))),
+      el("td", { class: "c-rest", "data-l": "업무 진행" }, progressCell(it)),
       el("td", { class: "c-rest go", "data-l": "바로 가기" }, link ? el("a", { href: link, target: "_blank", rel: "noopener", onclick: e => e.stopPropagation() }, "나라장터 ↗") : el("span", { class: "note", text: "원문 파일" }))));
   }
-  if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: "5", class: "empty", text: "조건에 맞는 공고가 없습니다." })));
+  if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: "6", class: "empty", text: "조건에 맞는 공고가 없습니다." })));
   return el("div", { class: "panel" },
     el("div", { class: "list-head" }, el("h2", { text: "제안 작성 추천 공고" }), seg),
     el("div", { class: "tbl" }, el("table", { class: "notices" },
-      el("thead", {}, el("tr", {}, ...["공고", "등급 (추천도)", "마감", "대표 승인", "바로 가기"].map(h => el("th", { text: h })))), tb)),
+      el("thead", {}, el("tr", {}, ...["공고", "등급 (추천도)", "마감", "대표 승인", "업무 진행", "바로 가기"].map(h => el("th", { text: h })))), tb)),
     el("p", { class: "note", style: "padding:10px 14px;margin:0", text: `매일 08:00 수집 · 데이터 기준 ${S.data.generated_at?.replace("T", " ") || "-"} · 행을 누르면 상세로 이동합니다.` }));
 }
 
@@ -304,8 +346,10 @@ function detailView(it) {
     wrap.append(el("section", { class: "card", style: "margin-top:16px" }, el("p", { text: "아직 자격 검토·RFP 추출 전인 공고입니다. 매일 08:00 수집 때 새 A·B 공고는 자동으로 요약이 만들어집니다." })));
     return wrap;
   }
-  const main = el("div", { style: "display:flex;flex-direction:column;gap:16px;min-width:0" }, summaryCard(d), qualCard(d), similarCard(d));
-  const aside = el("div", { class: "aside" }, decisionCard(it, d), wikiSummaryCard(d));
+  const going = decisionOf(it) === "참여" && workTasks(d).length > 0;
+  const main = el("div", { style: "display:flex;flex-direction:column;gap:16px;min-width:0" },
+    going && isPersona() ? myTasksCard(it, d) : null, going ? teamCard(it, d) : null, summaryCard(d), qualCard(d), similarCard(d));
+  const aside = el("div", { class: "aside" }, decisionCard(it, d), going ? finalCard(it, d) : null, wikiSummaryCard(d));
   wrap.append(el("div", { class: "detail" }, main, aside));
   return wrap;
 }
@@ -402,6 +446,7 @@ function decisionCard(it, d) {
   if (dec) sec.append(el("div", { class: "stamp" }, el("div", { class: "mark" + (dec.value === "참여" ? "" : " no"), text: dec.value }),
     el("div", {}, el("div", { class: "note", text: `${new Date(dec.at).toLocaleString("ko-KR")} · ${dec.by || "대표"}` }), dec.reason ? el("div", { text: "사유: " + dec.reason }) : null)));
   sec.append(el("p", { class: "note", style: "margin:0", text: `자격 종합 추천: ${d.qualification?.recommendation || "-"}` }));
+  if (dec?.value === "참여") sec.append(el("p", { class: "note", style: "margin:0", text: "참여가 승인되어 담당자별 업무가 열렸습니다. 모든 업무가 끝나면 아래 '최종 승인'에서 승인합니다." }));
   if (!canDecide()) { sec.append(el("p", { class: "note", style: "margin:0", text: dec ? "결정은 대표만 바꿀 수 있습니다." : "대표의 결정을 기다리는 중입니다." })); return sec }
   const ta = el("textarea", { "aria-label": "결정 사유", placeholder: "사유 (예: 지역 제한 충족 확인 필요, 유사 실적 2건 보유)" });
   ta.value = S.drafts[it.id] || ""; ta.addEventListener("input", () => S.drafts[it.id] = ta.value);
@@ -409,6 +454,251 @@ function decisionCard(it, d) {
   sec.append(ta, el("div", { class: "btns" }, ...[["참여", "btn primary"], ["보류", "btn"], ["불참", "btn"]].map(([v, cls]) =>
     el("button", { class: cls, disabled: !ok, onclick: () => decide(it, v, ta.value.trim()) }, dec ? `${v}로 바꾸기` : v))));
   if (!ok) sec.append(el("p", { class: "note", style: "margin:0", text: "결정 기록에 연결되지 않아 저장할 수 없습니다." }));
+  return sec;
+}
+
+// ---------- 3. 담당자 업무 · 전체 진행 · 최종 승인 (대표가 '참여'로 결정한 공고만) ----------
+// 업무 정의는 백엔드가 만든 d.tasks(STEP 04). 진행 상태는 proposal_tasks/{공고} 한 문서에 담는다:
+//   { notice, items: [{id, persona, status, by, at, memos: [{id, text, by, role, vis, at, edited}]}],
+//     final: null | {by, at, note, edited}, log: [...최근 100건], updatedAt }
+// 메모의 vis 는 "all" 또는 볼 수 있는 역할 목록. 작성자 본인과 통합 계정은 늘 봄.
+// 주의: 화면에서만 가리는 것이라 Firestore 를 직접 읽는 사람에게는 보인다(역할 로그인이 본인 확인을 하지 않음).
+const PERSONAS = ["biz", "edu", "admin"];
+const VIEWERS = ["ceo", "biz", "edu", "admin"];
+const PERSONA_ROLE = { biz: "사업운영팀 매니저 · 제안서 작성·질의", edu: "교육기획팀장 · 커리큘럼·강사", admin: "경영지원팀장 · 서류·증빙·인력" };
+const ST = { todo: ["할 일", "fill-c"], doing: ["진행 중", "fill-b"], done: ["완료", "fill-ok"] };
+const isPersona = () => PERSONAS.includes(S.account) || S.account === "all";
+const canEditTask = t => S.account === "all" || S.account === t.persona;
+const tdoc = it => S.tasks[key(it.id)] || null;
+const workTasks = d => (d?.tasks || []).filter(t => PERSONAS.includes(t.persona));
+const tstate = (it, t) => tdoc(it)?.items?.find(x => x.id === t.id) || { id: t.id, status: "todo" };
+const when = s => s ? new Date(s).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// 예전 형식(note 한 칸)도 메모 하나로 읽는다
+const memosOf = st => st.memos || (st.note ? [{ id: "legacy", text: st.note, by: st.by, role: st.persona, vis: "all", at: st.at }] : []);
+const mineMemo = m => S.account === "all" || m.role === S.account;
+const canSee = m => mineMemo(m) || m.vis === "all" || (Array.isArray(m.vis) && m.vis.includes(S.account));
+function visLabel(m) {
+  if (m.vis === "all") return "전체 공개";
+  const v = (m.vis || []).filter(r => r !== m.role);
+  return v.length ? v.map(r => ACCOUNTS[r]?.label || r).join("·") + "에게 공개" : "나만 보기";
+}
+
+function progress(it, d) {
+  const by = Object.fromEntries(PERSONAS.map(p => [p, { done: 0, doing: 0, total: 0 }])); let done = 0;
+  for (const t of workTasks(d)) { const s = tstate(it, t).status; by[t.persona].total++; if (s === "done") { by[t.persona].done++; done++ } else if (s === "doing") by[t.persona].doing++ }
+  const total = workTasks(d).length;
+  return { done, total, by, ready: total > 0 && done === total };
+}
+function progressCell(it) {
+  const d = S.data.details[it.id];
+  if (decisionOf(it) !== "참여" || !workTasks(d).length) return el("span", { class: "note", text: "-" });
+  if (tdoc(it)?.final) return el("span", { class: "chip seal", text: "최종 승인" });
+  const p = progress(it, d), mine = PERSONAS.includes(S.account) ? p.by[S.account] : null;
+  return el("div", {}, el("span", { class: "chip " + (p.ready ? "fill-ok" : ""), text: p.ready ? "승인 가능" : `업무 ${p.done}/${p.total}` }),
+    mine ? el("div", { class: "sub", text: `내 업무 ${mine.done}/${mine.total}` }) : null);
+}
+
+// ---- 저장 (공고 문서 하나를 트랜잭션으로 고침: 여러 사람이 동시에 바꿔도 서로 덮어쓰지 않음) ----
+async function writeTasks(it, fn, okMsg) {
+  const { F, db } = await firebase();
+  const ref = F.doc(db, PREFIX + "tasks", key(it.id));
+  try {
+    let msg = okMsg;
+    await F.runTransaction(db, async tx => {
+      const snap = await tx.get(ref);
+      const cur = snap.exists() ? snap.data() : { notice: it.id, items: [], final: null, log: [] };
+      const next = fn({ items: [...(cur.items || [])], final: cur.final || null, log: [...(cur.log || [])] });
+      if (next.msg) msg = next.msg;
+      tx.set(ref, { notice: it.id, items: next.items, final: next.final, log: next.log.slice(-100), updatedAt: new Date().toISOString() });
+    });
+    toast(msg); return true;
+  } catch (e) { toast("저장하지 못했습니다: " + (e.code || e.message)); return false }
+}
+function withItem(cur, t, fn) {
+  const prev = cur.items.find(x => x.id === t.id) || { id: t.id, persona: t.persona, status: "todo" };
+  const item = { ...prev, memos: memosOf(prev).map(m => ({ ...m })) }; delete item.note;
+  fn(item);
+  cur.items = cur.items.filter(x => x.id !== t.id).concat(item);
+  return item;
+}
+function setStatus(it, t, status) {
+  const at = new Date().toISOString();
+  return writeTasks(it, cur => {
+    withItem(cur, t, item => Object.assign(item, { status, by: me(), at }));
+    cur.log.push({ task: t.id, title: t.title, persona: t.persona, status, by: me(), at });
+    if (cur.final && status !== "done") {  // 승인 뒤 업무를 다시 열면 승인은 자동으로 취소
+      cur.final = null; cur.log.push({ task: "final", title: "최종 승인 자동 취소(업무 다시 열림)", persona: "ceo", status: "reopened", by: me(), at });
+      cur.msg = `'${t.title}' → ${ST[status][0]} · 최종 승인이 취소됐습니다`;
+    }
+    return cur;
+  }, `'${t.title}' → ${ST[status][0]}`);
+}
+function memoOp(it, t, op, m) {
+  const at = new Date().toISOString();
+  return writeTasks(it, cur => {
+    withItem(cur, t, item => {
+      if (op === "add") item.memos.push({ id: newId(), text: m.text, vis: m.vis, by: me(), role: S.account, at });
+      else {
+        const i = item.memos.findIndex(x => x.id === m.id);
+        if (i < 0) throw new Error("메모를 찾지 못했습니다");
+        if (!mineMemo(item.memos[i])) throw new Error("내가 쓴 메모만 고칠 수 있습니다");
+        if (op === "del") item.memos.splice(i, 1); else item.memos[i] = { ...item.memos[i], text: m.text, vis: m.vis, edited: at };
+      }
+    });
+    cur.log.push({ task: t.id, title: t.title, persona: t.persona, status: "memo", note: { add: "메모 추가", edit: "메모 수정", del: "메모 삭제" }[op], by: me(), at });
+    return cur;
+  }, { add: "메모를 남겼습니다.", edit: "메모를 고쳤습니다.", del: "메모를 지웠습니다." }[op]);
+}
+function setFinal(it, d, op, note) {
+  const at = new Date().toISOString();
+  return writeTasks(it, cur => {
+    if (op === "approve") {
+      const left = workTasks(d).filter(t => (cur.items.find(x => x.id === t.id)?.status) !== "done");
+      if (left.length) throw new Error(`아직 끝나지 않은 업무 ${left.length}건이 있습니다`);
+      cur.final = { by: me(), at, note };
+    } else if (op === "note") { if (!cur.final) throw new Error("승인 기록이 없습니다"); cur.final = { ...cur.final, note, edited: at } }
+    else cur.final = null;
+    cur.log.push({ task: "final", title: { approve: "최종 승인", note: "최종 승인 의견 수정", cancel: "최종 승인 취소" }[op], persona: "ceo", status: op, by: me(), at });
+    return cur;
+  }, { approve: "최종 승인했습니다.", note: "승인 의견을 고쳤습니다.", cancel: "최종 승인을 취소했습니다." }[op]);
+}
+
+// ---- 메모 화면 ----
+function draftTA(dk, attrs, initial) {
+  const ta = el("textarea", { "data-k": dk, ...attrs });
+  ta.value = S.drafts[dk] ?? initial ?? ""; ta.addEventListener("input", () => S.drafts[dk] = ta.value);
+  return ta;
+}
+function visPicker(dk, initial) {
+  // 볼 사람 고르기. 작성자 본인은 늘 봄.
+  if (!S.drafts[dk]) S.drafts[dk] = initial === "all" || initial == null ? VIEWERS.filter(r => r !== S.account) : [...initial];
+  const box = el("div", { class: "vis", role: "group", "aria-label": "메모를 볼 사람" }, el("span", { class: "note", text: "볼 사람:" }));
+  const set = () => box.querySelectorAll("input").forEach(i => i.checked = S.drafts[dk].includes(i.value));
+  for (const r of VIEWERS.filter(r => r !== S.account)) {
+    const cb = el("input", { type: "checkbox", value: r, onchange: e => { const v = new Set(S.drafts[dk]); e.target.checked ? v.add(r) : v.delete(r); S.drafts[dk] = [...v] } });
+    box.append(el("label", {}, cb, " " + ACCOUNTS[r].label));
+  }
+  box.append(el("button", { class: "linkbtn", type: "button", onclick: () => { S.drafts[dk] = VIEWERS.filter(r => r !== S.account); set() } }, "전체"),
+    el("button", { class: "linkbtn", type: "button", onclick: () => { S.drafts[dk] = []; set() } }, "나만"));
+  set();
+  return box;
+}
+const visValue = dk => { const v = S.drafts[dk] || []; return VIEWERS.filter(r => r !== S.account).every(r => v.includes(r)) ? "all" : v };
+function memoEditor(it, t, m) {
+  const id = m ? m.id : "new", dk = `memo:${it.id}:${t.id}:${id}`, vk = dk + ":vis";
+  const ta = draftTA(dk, { "aria-label": "메모", placeholder: "메모 (예: 확정본 v3 저장, 재직증명 발급 요청함)" }, m?.text);
+  const close = () => { delete S.drafts[dk]; delete S.drafts[vk]; S.editing = null; render() };
+  return el("div", { class: "memo-ed" }, ta, visPicker(vk, m?.vis),
+    el("div", { class: "row" },
+      el("button", { class: "btn primary", disabled: S.sync !== "on", onclick: async () => {
+        const text = ta.value.trim(); if (!text) { toast("메모 내용을 적어 주세요."); return }
+        if (await memoOp(it, t, m ? "edit" : "add", { id: m?.id, text, vis: visValue(vk) })) close() } }, m ? "고친 내용 저장" : "메모 저장"),
+      el("button", { class: "btn", onclick: close }, "취소")));
+}
+function memoList(it, t) {
+  const st = tstate(it, t), all = memosOf(st), seen = all.filter(canSee);
+  const box = el("div", { class: "memos" });
+  for (const m of seen) {
+    if (S.editing === `${it.id}:${t.id}:${m.id}`) { box.append(memoEditor(it, t, m)); continue }
+    box.append(el("div", { class: "memo" },
+      el("div", { text: m.text }),
+      el("div", { class: "memo-meta" }, el("span", { text: `${m.by} · ${when(m.at)}${m.edited ? " (수정됨)" : ""}` }),
+        el("span", { class: "chip", text: visLabel(m) }),
+        mineMemo(m) ? el("span", { class: "memo-act" },
+          el("button", { class: "linkbtn", onclick: () => { S.editing = `${it.id}:${t.id}:${m.id}`; render() } }, "수정"),
+          el("button", { class: "linkbtn", onclick: () => confirm("이 메모를 지울까요?") && memoOp(it, t, "del", { id: m.id }) }, "삭제")) : null)));
+  }
+  if (all.length > seen.length) box.append(el("div", { class: "who-line", text: `공개 범위 밖 메모 ${all.length - seen.length}건` }));
+  if (S.editing === `${it.id}:${t.id}:new`) box.append(memoEditor(it, t, null));
+  else box.append(el("button", { class: "linkbtn", style: "align-self:flex-start", onclick: () => { S.editing = `${it.id}:${t.id}:new`; render() } }, "+ 메모 남기기"));
+  return box;
+}
+
+function taskRow(it, t, editable) {
+  const st = tstate(it, t), ok = S.sync === "on", fin = !!tdoc(it)?.final;
+  const row = el("div", { class: "task" + (st.status === "done" ? " done" : "") },
+    el("div", { class: "task-h" }, el("span", { class: "chip " + ST[st.status][1], text: ST[st.status][0] }), el("b", { text: t.title }),
+      editable ? null : el("span", { class: "who-line", text: ACCOUNTS[t.persona].label })),
+    el("div", { class: "note", text: t.detail }));
+  if (t.basis?.length) row.append(el("details", { class: "basis-list" }, el("summary", { text: `근거 ${t.basis.length}건` }), el("ul", { class: "plain" }, t.basis.map(b => el("li", { text: b })))));
+  if (st.by) row.append(el("div", { class: "who-line", text: `상태 변경: ${st.by} · ${when(st.at)}` }));
+  if (editable) {
+    const seg = el("div", { class: "seg", role: "group", "aria-label": t.title + " 상태" });
+    for (const [k, [label]] of Object.entries(ST))
+      seg.append(el("button", { "aria-pressed": String(st.status === k), disabled: !ok, onclick: () => {
+        if (st.status === k) return;
+        if (fin && k !== "done" && !confirm("대표가 이미 최종 승인했습니다. 이 업무를 다시 열면 최종 승인이 취소됩니다. 계속할까요?")) return;
+        setStatus(it, t, k) } }, label));
+    row.append(seg);
+  }
+  row.append(memoList(it, t));
+  return row;
+}
+
+function myTasksCard(it, d) {
+  const mine = S.account === "all" ? PERSONAS : [S.account];
+  const sec = el("section", { class: "card" }, el("h3", {}, "내 업무", el("small", { text: S.account === "all" ? "통합 계정: 모든 담당자 업무를 바꿀 수 있습니다" : PERSONA_ROLE[S.account] })));
+  if (tdoc(it)?.final) sec.append(el("p", { class: "note", style: "margin:0", text: "대표가 최종 승인했습니다. 메모는 그대로 쓸 수 있고, 업무를 '완료'에서 되돌리면 최종 승인이 취소됩니다." }));
+  for (const p of mine) {
+    if (S.account === "all") sec.append(el("b", { style: "font-size:.82rem;color:var(--ink-2);margin-top:4px", text: ACCOUNTS[p].label + " — " + PERSONA_ROLE[p] }));
+    workTasks(d).filter(t => t.persona === p).forEach(t => sec.append(taskRow(it, t, true)));
+  }
+  sec.append(el("p", { class: "note", style: "margin:0", text: "Agent가 만든 할 일 초안입니다. 확정은 사람이 합니다. 상태는 모두가 보고, 메모는 '볼 사람'에서 고른 사람만 봅니다(화면 구분용이며 보안 장치는 아닙니다)." }));
+  return sec;
+}
+
+function teamCard(it, d) {
+  const p = progress(it, d), log = (tdoc(it)?.log || []).slice(-6).reverse();
+  const sec = el("section", { class: "card" }, el("h3", {}, "전체 진행", el("small", { text: `완료 ${p.done} / ${p.total} · 다른 담당자 업무에도 메모를 남길 수 있습니다` })));
+  for (const ps of PERSONAS) {
+    const b = p.by[ps], ts = workTasks(d).filter(t => t.persona === ps);
+    const det = el("details", { class: "persona" + (ps === S.account ? " mine" : ""), open: (S.openP[ps] ?? S.account === "ceo") || null, ontoggle: e => { S.openP[ps] = e.target.open } },
+      el("summary", {}, el("b", { text: ACCOUNTS[ps].label }),
+        el("span", { class: "track", title: `${b.done}/${b.total}` }, el("span", { style: `width:${b.total ? (b.done / b.total) * 100 : 0}%` })),
+        el("span", { class: "num", text: `${b.done}/${b.total}` + (b.doing ? ` · 진행 중 ${b.doing}` : "") })));
+    ts.forEach(t => det.append(taskRow(it, t, false)));
+    sec.append(det);
+  }
+  if (log.length) sec.append(el("div", {}, el("b", { style: "font-size:.82rem", text: "최근 활동" }),
+    el("ul", { class: "feed" }, log.map(l => el("li", { text: `${when(l.at)} · ${l.by} · ${l.title}` + (l.status in ST ? ` → ${ST[l.status][0]}` : l.status === "memo" ? ` → ${l.note || "메모"}` : "") })))));
+  return sec;
+}
+
+function finalCard(it, d) {
+  const p = progress(it, d), fin = tdoc(it)?.final, ceo = canDecide(), ok = S.sync === "on";
+  const sec = el("section", { class: "card final" + (p.ready && !fin ? " ready" : "") }, el("h3", {}, "최종 승인", el("small", { text: "모든 담당자 업무가 끝나면 대표가 승인" })));
+  if (fin) {
+    sec.append(el("div", { class: "stamp" }, el("div", { class: "mark", text: "승인" }),
+      el("div", {}, el("div", { class: "note", text: `${new Date(fin.at).toLocaleString("ko-KR")} · ${fin.by}${fin.edited ? ` (의견 수정 ${when(fin.edited)})` : ""}` }), fin.note ? el("div", { text: "의견: " + fin.note }) : null)));
+    if (!ceo) { sec.append(el("p", { class: "note", style: "margin:0", text: "업무를 '완료'에서 되돌리면 최종 승인이 취소되고 대표가 다시 승인해야 합니다." })); return sec }
+    const dk = "finalnote:" + it.id;
+    if (S.editing === dk) {
+      const ta = draftTA(dk, { "aria-label": "최종 승인 의견" }, fin.note);
+      sec.append(ta, el("div", { class: "row" },
+        el("button", { class: "btn primary", disabled: !ok, onclick: async () => { if (await setFinal(it, d, "note", ta.value.trim())) { delete S.drafts[dk]; S.editing = null; render() } } }, "의견 저장"),
+        el("button", { class: "btn", onclick: () => { delete S.drafts[dk]; S.editing = null; render() } }, "취소")));
+    } else sec.append(el("div", { class: "row" },
+      el("button", { class: "btn", disabled: !ok, onclick: () => { S.editing = dk; render() } }, "의견 수정"),
+      el("button", { class: "btn", disabled: !ok, onclick: () => confirm("최종 승인을 취소할까요?") && setFinal(it, d, "cancel") }, "승인 취소")));
+    return sec;
+  }
+  sec.append(el("div", { class: "big-prog" }, el("b", { text: `${p.done}/${p.total}` }), el("span", { class: "note", text: p.ready ? "모든 업무 완료 — 승인할 수 있습니다" : "업무 완료" })));
+  for (const ps of PERSONAS) {
+    const b = p.by[ps];
+    sec.append(el("div", { class: "bar" }, el("span", { text: ACCOUNTS[ps].label }), el("span", { class: "num", style: "text-align:right", text: `${b.done}/${b.total}` }),
+      el("span", { class: "track" }, el("span", { class: "fill", style: `width:${b.total ? (b.done / b.total) * 100 : 0}%;background:var(--ok)` }))));
+  }
+  if (!p.ready) {
+    const left = workTasks(d).filter(t => tstate(it, t).status !== "done");
+    sec.append(el("div", {}, el("b", { style: "font-size:.8rem", text: `남은 업무 ${left.length}건` }),
+      el("ul", { class: "remain" }, left.slice(0, 6).map(t => el("li", { text: `${ACCOUNTS[t.persona].label} · ${t.title}` })), left.length > 6 ? el("li", { text: `외 ${left.length - 6}건` }) : null)));
+  }
+  if (!ceo) { sec.append(el("p", { class: "note", style: "margin:0", text: p.ready ? "모든 업무가 끝났습니다. 대표의 최종 승인을 기다립니다." : "모든 담당자가 업무를 완료하면 대표가 최종 승인할 수 있습니다." })); return sec }
+  const dk = "final:" + it.id;
+  const ta = draftTA(dk, { "aria-label": "최종 승인 의견", placeholder: "의견 (선택, 승인 뒤에도 고칠 수 있음)", disabled: !p.ready });
+  sec.append(ta, el("button", { class: "btn primary", disabled: !p.ready || !ok, onclick: async () => { if (await setFinal(it, d, "approve", ta.value.trim())) delete S.drafts[dk] } }, "최종 승인"));
+  if (!p.ready) sec.append(el("p", { class: "note", style: "margin:0", text: "남은 업무가 있어 아직 승인할 수 없습니다." }));
   return sec;
 }
 
@@ -422,6 +712,15 @@ async function boot() {
     document.getElementById("view").replaceChildren(el("div", { class: "empty", text: "공고 데이터를 불러오지 못했습니다: " + (e.code || e.message) })); return }
   render(); subscribe();
 }
+// ---------- 화면 테마: 시스템 설정 / 라이트 / 다크 (브라우저에 저장) ----------
+const THEMES = [["system", "시스템"], ["light", "라이트"], ["dark", "다크"]];
+function applyTheme(t) {
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  document.querySelectorAll(".theme-seg").forEach(box => box.replaceChildren(...THEMES.map(([k, label]) =>
+    el("button", { type: "button", "aria-pressed": String(k === t), onclick: () => { store.set("theme", k); applyTheme(k) } }, label))));
+}
+applyTheme(store.get("theme") || "system");
+
 async function start() {
   document.getElementById("logout").addEventListener("click", logout);
   addEventListener("hashchange", () => { render(); scrollTo(0, 0) });
