@@ -122,6 +122,9 @@ ul.lines { list-style: none; margin: 0; padding: 0; display: flex; flex-directio
 ul.lines li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line-2) } ul.lines li.col { flex-direction: column; align-items: flex-start; gap: 4px }
 ul.lines li > div { display: flex; flex-direction: column; flex-grow: 1; gap: 2px; min-width: 0 } ul.lines b { font-size: 14px; font-weight: 600 }
 .alerts .card > .btn { margin-top: auto }
+.wmap-back { position: fixed; inset: 0; z-index: 60; background: rgba(15,18,23,.55); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) 16px 16px }
+.wmap { background: var(--paper); border-radius: 14px; width: min(1200px, 100%); height: min(90vh, 100%); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.3) }
+.wmap-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line) } .wmap iframe { flex: 1; border: 0; width: 100% }
 .banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: var(--dark); color: var(--on-dark); border-radius: 12px; padding: 16px 20px; text-decoration: none }
 .banner:hover { color: var(--on-dark); opacity: .95 } .banner .chip { background: var(--on-dark); color: var(--dark) } .banner b { flex-grow: 1; font-size: 15px; font-weight: 600 } .banner span.go { font-size: 14px; opacity: .8 }
 
@@ -838,6 +841,23 @@ const ICON = {
 };
 function icon(n, size) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "icon"); s.setAttribute("aria-hidden", "true"); if (size) { s.style.width = s.style.height = size + "px" } s.innerHTML = ICON[n]; return s }
 
+// ---------- LLM Wiki 구조도 팝업 ----------
+// 배포 때 scripts/shared/20_wiki_map.sh 가 복사한 공개본 구조도(site/wiki/structure.html)를 팝업 안에 띄움
+function openWikiMap() {
+  closeWikiMap();
+  const shut = e => { if (e.target === back) closeWikiMap() };
+  const frame = el("iframe", { src: "/wiki/structure.html", title: "LLM Wiki 구조도" });
+  const back = el("div", { class: "wmap-back", onclick: shut },
+    el("div", { class: "wmap", role: "dialog", "aria-modal": "true", "aria-label": "LLM Wiki 구조도" },
+      el("div", { class: "wmap-bar" }, el("b", { text: "LLM Wiki 구조도" }), el("span", { class: "note", text: "층 구조 · 폴더 · 페이지 유형 · 연결 그래프 · 충돌 항목 (위키 공개본 기준)" }),
+        el("a", { class: "btn sm", href: "/wiki/structure.html", target: "_blank", rel: "noopener", style: "margin-left:auto" }, "새 창"),
+        el("button", { class: "btn sm", "aria-label": "구조도 닫기", onclick: closeWikiMap }, "닫기")), frame));
+  frame.addEventListener("load", () => { try { if (!frame.contentDocument?.querySelector("h1")) throw 0 } catch { frame.replaceWith(el("p", { class: "empty", text: "구조도 파일이 없어요. 배포(또는 sh scripts/predeploy.sh) 뒤에 보여요." })) } });
+  document.body.append(back); document.body.style.overflow = "hidden";
+}
+function closeWikiMap() { document.querySelector(".wmap-back")?.remove(); document.body.style.overflow = "" }
+addEventListener("keydown", e => { if (e.key === "Escape" && document.querySelector(".wmap-back")) closeWikiMap() });
+
 // ---------- 화면 전환 ----------
 function parseRoute() {
   const h = location.hash.replace(/^#\/?/, "");
@@ -1383,7 +1403,7 @@ function resultCard(it, pr) {
 // ---------- 4. 자료 DB ----------
 const CATS = [["all", "전체"], ["증빙", "증빙 · 인증"], ["회사자료", "회사 자료 · 실적"], ["인력", "인력"], ["커리큘럼", "커리큘럼"], ["지난제안서", "지난 제안서"], ["결과", "결과 · 평가"], ["작성참고", "작성 참고"]];
 function libraryView() {
-  const wrap = [pageHead("제안서에 들어가는 숫자 · 사실의 기준값과 원본 자료", "자료 DB")];
+  const wrap = [pageHead("제안서에 들어가는 숫자 · 사실의 기준값과 원본 자료", "자료 DB", el("button", { class: "btn", onclick: openWikiMap }, "LLM Wiki 구조도"))];
   const drop = el("div", { class: "drop" + (S.agreed ? " on" : "") }, icon("up", 28), el("b", { text: "파일을 고르면 기존 값과 대조해요" }),
     el("span", { style: "font-size:13px", text: "PDF · HWP · HWPX · XLSX · DOCX · TXT" }),
     el("label", { class: "btn " + (S.agreed ? "dark" : ""), style: "position:relative" + (S.agreed ? "" : ";opacity:.5;cursor:not-allowed") }, "파일 선택",

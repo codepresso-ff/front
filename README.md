@@ -75,4 +75,6 @@ firebase deploy --only hosting --project factcheck-s05-e871f5
 
 로컬 시험(실제 DB를 건드리지 않음): `ff/verify-app`에서 auth·firestore 에뮬레이터를 띄우고 공고 데이터를 넣은 뒤, `localhost`로 열고 주소에 `?emu`를 붙이면 에뮬레이터에 연결합니다.
 
-로컬 확인: `firebase serve --only hosting --port 5055 --project factcheck-s05-e871f5` → http://localhost:5055 (실제 Firestore 데이터 사용). 파일을 직접 열면 `/__/firebase/init.json`이 없어 연결되지 않습니다.
+자료 DB 오른쪽 위 **LLM Wiki 구조도** 버튼은 팝업으로 위키 구조도(층 구조 · 폴더 · 페이지 유형 · 연결 그래프 · 충돌)를 보여 줍니다. 배포 때 `scripts/shared/20_wiki_map.sh`가 위키 공개본(`ff/verify-app/public/wiki/index.html`, `build_html.py --public` 결과)을 `site/wiki/structure.html`로 복사합니다(git 제외).
+
+로컬 확인: `sh scripts/predeploy.sh` 뒤 `firebase serve --only hosting --port 5055 --project factcheck-s05-e871f5` → http://localhost:5055 (실제 Firestore 데이터 사용). 파일을 직접 열면 `/__/firebase/init.json`이 없어 연결되지 않습니다.
