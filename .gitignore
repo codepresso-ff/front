@@ -1,3 +1,6 @@
 .firebase/
 .DS_Store
 *-debug.log
+# 배포 전에 scripts/predeploy.sh 가 복사하는 공유 파일(회사 자료 PDF · 위키 구조도)
+site/docs/
+site/wiki/
