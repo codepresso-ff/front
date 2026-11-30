@@ -174,6 +174,17 @@ ol.steps li.cur { background: var(--accent-bg); color: var(--ink); font-weight: 
 .col3.good { background: var(--ok-bg) } .col3.good h4 { color: var(--ok) } .col3.bad { background: var(--red-bg) } .col3.bad h4 { color: var(--red) } .col3.warn { background: var(--amber-bg) } .col3.warn h4 { color: var(--amber) }
 .weekbar { display: flex; flex-direction: column; gap: 4px; border-radius: 10px; padding: 12px 16px; background: var(--accent-bg) } .weekbar.full { background: var(--red-bg) } .weekbar.full > b { color: var(--red) }
 .reqs { display: flex; flex-direction: column } .req { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--line-2) } .req:first-child { border-top: 0; padding-top: 0 } .req p { margin: 0; line-height: 1.65 }
+.wiki { flex-direction: row; flex-wrap: wrap; gap: 20px; padding: 20px }
+.wleft { flex: 1 1 260px; max-width: 340px; display: flex; flex-direction: column; gap: 10px; min-width: 0 } .wright { flex: 999 1 420px; min-width: 0 }
+.wtree { display: flex; flex-direction: column; gap: 2px; max-height: 640px; overflow: auto } .wf.sub { margin-left: 14px }
+.wf-h { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; border: 0; background: none; cursor: pointer; text-align: left; padding: 0 6px; border-radius: 6px; color: var(--ink) } .wf-h:hover { background: var(--soft) } .wf-h .note { margin-left: auto } .caret { width: 12px; color: var(--mute) }
+.wpages { list-style: none; margin: 0 0 4px 20px; padding: 0 } .wpages button { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; border: 0; background: none; cursor: pointer; padding: 6px 8px; border-radius: 6px; font-size: 13px; color: var(--ink-2) } .wpages button:hover { background: var(--soft) } .wpages button.on { background: var(--accent-bg); color: var(--accent); font-weight: 600 }
+.wbox { display: flex; flex-direction: column; gap: 8px; background: var(--soft); border-radius: 10px; padding: 12px 14px } .wbox > b { font-size: 12px; color: var(--mute) }
+.wbody { border-top: 1px solid var(--line); padding-top: 12px; line-height: 1.7; overflow-wrap: anywhere } .wbody p { margin: 6px 0 } .wbody .wh { margin: 16px 0 6px } .wbody code { background: var(--soft); padding: 0 4px; border-radius: 4px; font-size: 12px }
+.pdfpane { position: fixed; top: 0; right: 0; bottom: 0; width: min(46vw, 720px); background: var(--paper); border-left: 1px solid var(--line); display: flex; flex-direction: column; z-index: 50; box-shadow: -8px 0 24px rgba(0,0,0,.08); padding-top: env(safe-area-inset-top, 0px) }
+.pdfbar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line) } .pdfpane iframe { flex: 1; border: 0; width: 100%; background: var(--soft) }
+body.with-pdf #main { margin-right: min(46vw, 720px) }
+@media (max-width: 760px) { .pdfpane { width: 100% } body.with-pdf #main { margin-right: 0 } }
 .locked { font-size: 13px; color: var(--mute); background: var(--soft); border-radius: 8px; padding: 10px 14px; margin: 0 }
 
 /* 담당자 업무 · 메모 · 최종 승인 (이전 화면에서 가져온 부품) */
@@ -1404,6 +1415,7 @@ function libraryView() {
   wrap.push(el("section", { style: "display:flex;flex-direction:column;gap:12px" }, el("div", { class: "row" }, el("h2", { style: "font-size:17px", text: "보유 자료" }), el("span", { class: "note", text: `${docs.length}건 · 위키 원본 기준` })), seg,
     el("div", { class: "tbl" }, el("table", { style: "min-width:880px" }, el("thead", {}, el("tr", {}, ...["자료", "분류", "유효기간", "상태", "근거 등급", ""].map(h => el("th", { text: h })))), tb))));
   wrap.push(checkSection());
+  wrap.push(wikiSection());
   // 회사 정보 값 · 변경 기록 (예전 '회사 정보' 탭)
   const coSeg = el("div", { class: "seg", role: "group", "aria-label": "회사 정보 보기" }, [["info", "회사 정보 값"], ["history", "변경 기록"]].map(([k, l]) =>
     el("button", { type: "button", "aria-pressed": String(S.coTab === k), onclick: () => { S.coTab = k; render() } }, l)));
@@ -1411,6 +1423,129 @@ function libraryView() {
     S.company === null ? el("div", { class: "empty", text: "불러오는 중…" }) : S.coTab === "history" ? historySection(S.company) : infoSection(S.company)));
   return wrap;
 }
+// ---------- 자료 DB · LLM Wiki 계층 보기 + PDF 함께 보기 ----------
+// 트리: proposal_site/wiki (백엔드 wiki_export.py) · 본문: proposal_site/wikipage__{id} (열 때만 읽음)
+// PDF: 배포 때 scripts/shared/10_docs.sh 가 site/docs 로 복사한 파일(이름 → /docs/해시.pdf)
+Object.assign(S, { wikiBody: {}, wikiOpen: {}, wikiSel: null, pdf: null });
+let DOCS = {};
+fetch("/docs/index.json").then(r => r.ok ? r.json() : {}).then(x => { DOCS = x || {}; render() }).catch(() => {});
+const pdfOf = name => DOCS[name]?.kind === "pdf" ? DOCS[name].file : null;
+const WTYPE = { entity: "엔티티", concept: "개념", synthesis: "종합", conflict: "충돌", source: "원본", overview: "개요" };
+async function loadWiki() {
+  const { F, db } = await firebase();
+  F.getDoc(F.doc(db, PREFIX + "site", "wiki")).then(w => { S.wiki = w.exists() ? w.data() : false; render() }, () => { S.wiki = false; render() });
+}
+async function openWikiPage(path) {
+  S.wikiSel = path; const pg = S.wiki?.pages?.find(p => p.path === path);
+  if (pg) { S.wikiOpen[pg.folder] = true; if (pg.folder.includes("/")) S.wikiOpen[pg.folder.split("/")[0]] = true }
+  render();
+  if (!pg || S.wikiBody[pg.id] !== undefined) return;
+  S.wikiBody[pg.id] = null;
+  try { const { F, db } = await firebase(); const b = await F.getDoc(F.doc(db, PREFIX + "site", "wikipage__" + pg.id)); S.wikiBody[pg.id] = b.exists() ? b.data().body : false }
+  catch { S.wikiBody[pg.id] = false }
+  render();
+}
+function wikiSection() {
+  const w = S.wiki;
+  const head = el("div", { class: "row" }, el("h2", { style: "font-size:17px", text: "LLM Wiki 계층 보기" }),
+    el("span", { class: "note", text: w ? `페이지 ${w.pages.length}개 · 위키 갱신 ${w.wiki_updated || "-"} · 폴더를 열어 페이지를 고르면 본문 · 연결 · 원본 PDF를 함께 봐요` : "" }));
+  if (w === undefined) loadWiki();
+  if (!w) return el("section", { style: "display:flex;flex-direction:column;gap:12px" }, head,
+    el("div", { class: "card" }, el("p", { class: "note", text: w === false ? "위키 계층(proposal_site/wiki)이 아직 올라오지 않았어요. 백엔드 동기화 뒤에 보여요." : "불러오는 중…" })));
+  const q = (S.wikiQ || "").trim();
+  const search = el("input", { type: "search", "data-k": "wiki-q", placeholder: "페이지 제목 · 요약 검색", "aria-label": "위키 페이지 검색", value: S.wikiQ || "" });
+  search.addEventListener("input", () => { S.wikiQ = search.value; render() });
+  const hit = pg => !q || (pg.title + pg.summary + pg.path).includes(q);
+  const tree = el("nav", { class: "wtree", "aria-label": "위키 폴더" });
+  const tops = w.folders.filter(f => !f.key.includes("/"));
+  for (const f of tops) {
+    const kids = w.folders.filter(c => c.key.startsWith(f.key + "/"));
+    const count = f.count + kids.reduce((a, c) => a + c.count, 0);
+    if (!count) continue;
+    const open = q ? true : !!S.wikiOpen[f.key];
+    const box = el("div", { class: "wf" }, el("button", { class: "wf-h", "aria-expanded": String(open), onclick: () => { S.wikiOpen[f.key] = !open; render() } },
+      el("span", { class: "caret", text: open ? "▾" : "▸" }), el("b", { text: f.label || "개요" }), el("span", { class: "note", text: String(count) })));
+    if (open) {
+      box.append(wikiPages(w.pages.filter(p => p.folder === f.key && hit(p))));
+      for (const c of kids) {
+        const items = w.pages.filter(p => p.folder === c.key && hit(p));
+        if (!items.length) continue;
+        const o2 = q ? true : !!S.wikiOpen[c.key];
+        box.append(el("div", { class: "wf sub" }, el("button", { class: "wf-h", "aria-expanded": String(o2), onclick: () => { S.wikiOpen[c.key] = !o2; render() } },
+          el("span", { class: "caret", text: o2 ? "▾" : "▸" }), el("span", { text: c.label }), el("span", { class: "note", text: String(items.length) })), o2 ? wikiPages(items) : null));
+      }
+    }
+    tree.append(box);
+  }
+  return el("section", { style: "display:flex;flex-direction:column;gap:12px" }, head,
+    el("div", { class: "card wiki" }, el("div", { class: "wleft" }, search, tree), el("div", { class: "wright" }, wikiPageView())));
+}
+function wikiPages(list) {
+  return el("ul", { class: "wpages" }, list.map(p => el("li", {}, el("button", { class: p.path === S.wikiSel ? "on" : "", onclick: () => openWikiPage(p.path) },
+    el("span", { text: p.title }), p.type === "conflict" ? el("span", { class: "chip fill-b", text: p.status || "충돌" }) : null))));
+}
+function wikiPageView() {
+  const w = S.wiki, pg = w.pages.find(p => p.path === S.wikiSel);
+  if (!pg) return el("div", { class: "empty", style: "padding:40px 0", text: "왼쪽에서 페이지를 고르세요. 엔티티(회사 · 사람 · 실적 · 인증)는 원본 문서와 연결돼 있어요." });
+  const facts = pg.facts.map(id => ({ id, f: S.facts ? S.facts[id] || Object.values(S.facts).find(x => x.fact_id === id) : null }));
+  const body = S.wikiBody[pg.id];
+  const back = w.pages.filter(p => p.links.includes(pg.path));
+  return el("div", { style: "display:flex;flex-direction:column;gap:14px;min-width:0" },
+    el("div", { class: "note", text: pg.path }),
+    el("h3", { style: "font-size:19px", text: pg.title }),
+    el("div", { class: "row" }, el("span", { class: "chip fill-a", text: WTYPE[pg.type] || pg.type || "페이지" }), pg.confidence ? el("span", { class: "chip", text: "신뢰도 " + pg.confidence }) : null,
+      el("span", { class: "chip " + (pg.visibility === "대외비" ? "fill-warn" : pg.visibility === "개인정보" ? "fill-b" : ""), text: pg.visibility }), pg.updated ? el("span", { class: "note", text: "갱신 " + pg.updated }) : null),
+    pg.summary ? el("p", { style: "margin:0;line-height:1.7", text: pg.summary }) : null,
+    pg.sources.length ? el("div", { class: "wbox" }, el("b", { text: `원본 문서 ${pg.sources.length}` }), el("ul", { class: "lines" }, pg.sources.map(s => el("li", {},
+      el("div", {}, el("b", { style: "overflow-wrap:anywhere", text: s.file || s.doc }), el("span", { class: "note", text: [s.format, s.visibility, s.authority ? "근거 등급 " + s.authority : ""].filter(Boolean).join(" · ") })),
+      pdfOf(s.file) ? el("button", { class: "btn sm", onclick: () => openPdf(s.file) }, "PDF 보기") : el("span", { class: "note", text: s.format === "pdf" ? "PDF 사본 없음" : "PDF 아님" }))))) : null,
+    facts.length ? el("div", { class: "wbox" }, el("b", { text: `연결된 기준값 ${facts.length}` }), el("div", { class: "row" }, facts.map(({ id, f }) =>
+      el("span", { class: "chip " + (f ? FACT_ST[f.status] || "" : ""), title: id, text: f ? `${f.subject} · ${f.attribute} — ${f.status}` : id })))) : null,
+    pg.links.length || back.length ? el("div", { class: "wbox" }, el("b", { text: `연결 · 이 페이지로 오는 링크 ${back.length}` }), el("div", { class: "row" },
+      pg.links.map(l => { const t = w.pages.find(p => p.path === l); return t ? el("button", { class: "linkbtn", onclick: () => openWikiPage(l) }, t.title) : null }))) : null,
+    el("div", { class: "wbody" }, body === undefined || body === null ? el("p", { class: "note", text: "본문 불러오는 중…" }) : body === false ? el("p", { class: "note", text: "본문을 읽지 못했어요(백엔드 동기화 전)." }) : mdLite(body)));
+}
+// 위키 markdown 을 간단히 그림: 제목 · 표 · 목록 · 문단, [[링크]]는 위키 안 이동
+function mdLite(src) {
+  const box = el("div"), lines = src.split("\n"); let i = 0;
+  const inline = t => { const span = el("span"); let last = 0; const rx = /\[\[([^\]|#]+)(?:[|#]([^\]]*))?\]\]|\*\*([^*]+)\*\*|`([^`]+)`/g; let m;
+    while ((m = rx.exec(t))) { span.append(t.slice(last, m.index)); if (m[1]) { const p = m[1].trim(), pg = S.wiki?.pages?.find(x => x.path === p); span.append(pg ? el("button", { class: "linkbtn", onclick: () => openWikiPage(p) }, m[2] || pg.title) : (m[2] || p)) } else if (m[3]) span.append(el("b", { text: m[3] })); else span.append(el("code", { text: m[4] })); last = rx.lastIndex }
+    span.append(t.slice(last)); return span };
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*<!--.*-->\s*$/.test(l)) { i++; continue }   // 위키 도구용 표시(refs:start 등)
+    if (/^\[\^\d+\]:/.test(l)) { box.append(el("p", { class: "note", style: "margin:2px 0" }, inline(l))); i++; continue }   // 각주
+    if (/^#{1,4}\s/.test(l)) { const n = l.match(/^#+/)[0].length; box.append(el(n <= 1 ? "h3" : "h4", { class: "wh" }, inline(l.replace(/^#+\s*/, "")))); i++; continue }
+    if (/^\|/.test(l)) { const rows = []; while (i < lines.length && /^\|/.test(lines[i])) { if (!/^\|\s*-/.test(lines[i])) rows.push(lines[i].replace(/^\||\|$/g, "").split("|").map(c => c.trim())); i++ }
+      box.append(el("div", { class: "tbl plain" }, el("table", {}, el("thead", {}, el("tr", {}, rows[0].map(c => el("th", {}, inline(c))))), el("tbody", {}, rows.slice(1).map(r => el("tr", {}, r.map(c => el("td", {}, inline(c))))))))); continue }
+    if (/^\s*[-*]\s/.test(l) || /^\s*\d+\.\s/.test(l)) { const ul = el("ul", { class: "plain" }); while (i < lines.length && (/^\s*[-*]\s/.test(lines[i]) || /^\s*\d+\.\s/.test(lines[i]))) { ul.append(el("li", {}, inline(lines[i].replace(/^\s*([-*]|\d+\.)\s/, "")))); i++ } box.append(ul); continue }
+    if (l.trim()) { const para = []; while (i < lines.length && lines[i].trim() && !/^(#|\||\s*[-*]\s|\s*\d+\.\s|\[\^\d+\]:|\s*<!--)/.test(lines[i])) para.push(lines[i++]); box.append(el("p", {}, inline(para.join(" ")))); continue }
+    i++;
+  }
+  return box;
+}
+// 정합성 확인 카드의 관련 PDF: 후보 값의 원본 + 이 기준값과 연결된 위키 페이지의 원본
+function factPdfs(f) {
+  const names = new Set((f.candidates || []).map(c => c.source));
+  for (const pg of S.wiki?.pages || []) if (pg.facts.includes(f.fact_id)) for (const s of pg.sources) names.add(s.file);
+  const pdfs = [...names].filter(n => n && pdfOf(n));
+  if (!pdfs.length) return null;
+  return el("div", { class: "row", style: "gap:6px" }, el("span", { class: "note", text: "관련 PDF" }),
+    pdfs.map(n => el("button", { class: "btn sm" + (S.pdf === n ? " primary" : ""), onclick: () => openPdf(n) }, n)));
+}
+// PDF 함께 보기: 화면 오른쪽에 고정된 창(정합성 카드를 쓰면서 원본을 같이 봄)
+function openPdf(name) {
+  const url = pdfOf(name); if (!url) return toast("이 자료의 PDF 사본이 없어요.");
+  S.pdf = name; document.querySelector(".pdfpane")?.remove();
+  const pane = el("aside", { class: "pdfpane", "aria-label": "PDF 보기" },
+    el("div", { class: "pdfbar" }, el("b", { style: "overflow-wrap:anywhere;flex:1", text: name }), el("a", { class: "btn sm", href: url, target: "_blank", rel: "noopener" }, "새 창"),
+      el("button", { class: "btn sm", "aria-label": "PDF 닫기", onclick: closePdf }, "닫기")),
+    el("iframe", { src: url, title: name }));
+  document.body.append(pane); document.body.classList.add("with-pdf"); render();
+}
+function closePdf() { document.querySelector(".pdfpane")?.remove(); document.body.classList.remove("with-pdf"); S.pdf = null; render() }
+addEventListener("keydown", e => { if (e.key === "Escape" && S.pdf) closePdf() });
+
 function checkSection() {
   const all = S.facts ? Object.values(S.facts).sort((a, b) => (a.order ?? 99) - (b.order ?? 99)) : [];
   const done = all.filter(f => f.status === "확정").length, block = all.filter(f => f.grade === "필수" && f.status !== "확정").length;
@@ -1446,6 +1581,7 @@ function factCard(f) {
       el("span", { class: "note", text: `${c.source} · ${c.locator} · 근거 ${c.evidence}(${EVID[c.evidence] || ""})` }), el("span", { class: "note", text: `원문: “${c.quote}”` })),
       multi || d.action === "채택" ? el("button", { class: "btn sm" + (picked ? " primary" : ""), disabled: !S.facts || null, onclick: () => { d.action = "채택"; d.pick = i; render() } }, picked ? "채택함" : "이 값 채택") : null));
   }
+  card.append(factPdfs(f));
   if (f.note) card.append(el("span", { class: "note", text: "참고: " + f.note }));
   if (!closed) {
     const name = "fd-" + f.fact_id;
