@@ -15,7 +15,7 @@ https://codepresso-proposal-v0.web.app (Firebase Hosting, 프로젝트 `factchec
 
 주소는 `#/`(홈) · `#/bids`(공고·승인) · `#/n/<공고ID>`(공고 상세) · `#/projects[/<공고ID>]`(제안 진행) · `#/library`(자료 DB, `#/library/check`는 정합성 확인으로 이동).
 
-1. **로그인**: 실제 계정 없이 역할 버튼(대표·제안담당자·교육기획·경영지원·통합)으로 들어갑니다(Firebase 익명 로그인). 역할 설정은 `site/index.html`의 `ACCOUNTS`.
+1. **로그인**: 실제 계정 없이 역할 버튼(권도윤 대표 · 서하늘 사업운영팀 매니저 · 문가람 교육기획팀장 · 오은재 경영지원팀장 · 통합)으로 들어갑니다(Firebase 익명 로그인). 역할 설정은 `site/index.html`의 `ACCOUNTS`.
 2. **홈**
    - 알림 3종: **만료 자료**(위키 인증 페이지의 유효기간이 60일 이내·지남, 원본 없는 증빙) · **정합성 확인 필요**(정합성 앱 `facts` 중 확정 전, 필수·충돌 먼저) · **새로 들어온 요청**(참여 결정된 프로젝트의 내 업무, 대표는 최종 승인 가능 건, 최근 7일 나에게 보이는 메모).
    - 결정 필요 띠: 참여 결정을 기다리는 공고 수 · 가장 빠른 마감.
@@ -27,14 +27,17 @@ https://codepresso-proposal-v0.web.app (Firebase Hosting, 프로젝트 `factchec
    - 공고 표: 적합도 · 우선순위(80점 미만은 '추천 제외') · 상태(결정 대기 · 기간 만료 · 자동 분석 중 · 분석 실패 · 자동 불참 등).
    - **불러온 공고 전체**: 표(공고번호 · 등급 · 공고명 · 수요기관 · 추정가격 · 마감 · 추천도 · 상태 · 나라장터). 검색, 상태 필터, '마감 · 추천도 50% 미만 숨기기'.
    - **공고 상세** 탭: ① 공고 요약(한 줄 개요 · 종합 판정 · 유리한 점/리스크/결정 전 확인 · 제출까지 · 투입 · 평가 방식) ② 세부 과업(요구사항과 연결된 목차 · 평가, 질의 대상 표시, 질의 초안) ③ 자격 검토(공고 근거와 위키 보유 판정) ④ 평가 기준 ⑤ 제출 서류(넘어갈 업무 · 담당). 옆 칸: 참여 결정(적합도 · 우선순위 계산 내역, 자동 불참 취소, 기간 만료 안내) · 주요 일정 · 발주처 담당자 · 첨부 파일.
-4. **제안 진행** (참여 결정된 공고)
-   - 왼쪽 목록(진행 중 / 완료), 오른쪽 세부: 단계(참여 확정 → 작성 중 → 검증 → 대표 검수 → 제출 → 발표 → 결과).
-   - **팀별 진행 상황**: 04-1 교육기획 · 04-2 경영지원 · 04-3 사업운영(백엔드 STEP 04 할 일 기준), 05 자동 검증(준비 중), 06 대표 검수(최종 승인).
-   - **내 업무 · 전체 진행 · 최종 승인**: 업무 상태(할 일/진행 중/완료), 업무별 메모(볼 사람 선택, 작성자 수정·삭제), 모든 업무 완료 시 대표 최종 승인(의견 수정 · 승인 취소, 업무를 되돌리면 승인 자동 취소).
-   - **최종 제출 문서**: 기술 제안서 · 가격 제안서 · 발표 자료 · 기타 칸에 파일 이름 · 버전 · 보관 위치 링크를 등록(파일 자체 저장은 다음 단계).
-   - **제안 발표**: '발표 없음' 체크 또는 일시 · 발표자 · 분위기 · 질문/답변.
-   - **결과 · 회고**: 수주 / 협상 결렬 / 수주 실패, 점수(기술 · 가격 · 합계 · 순위, 비공개 체크), 실패 원인 분류, 결과별 사유, 평가 의견 원문. '결과 확정'하면 완료 목록으로.
-   - 문서 · 발표 · 결과 입력은 제안담당자 · 대표 · 통합만, 나머지는 보기만.
+4. **제안 진행** (참여 결정된 공고, IA P-01 · 디자인 시안 기준)
+   - 주소: `#/projects/<공고ID>/<탭>` — 탭 `status · work · tasks · inquiry · pres · result`, 작업 화면 `w1~w6`.
+   - 왼쪽 목록(진행 중 / 완료, 내 작업 남음), 오른쪽 위 단계(참여 확정 → 작성 중 → 검증 → 최종 검수 → 제출 → 발표 → 결과).
+   - **① 현황 · 최종 제출**: 팀별 진행 상황(04-1~04-4 · 05 숫자 검증 · 06 제출 검수, Agent 상태), **최종 수치 검수**(숫자 · 사실 검증 결과를 보고 대표 · 매니저가 '수치 확인 · 승인', 통합본이 바뀌면 다시 승인), 최종 제출 문서 칸.
+   - **② 담당자별 작업**: 카드 4장(커리큘럼 · 증빙 · 서류 · 제안서 본문 · 통합). 상태 초안 준비됨 → 작업 중 → 작업 완료, 내 카드 파란 테두리, 통합 카드는 세 명 완료 전 잠김(이유 표시).
+   - **작업 화면 W1~W6**: W1 커리큘럼(요구 칩 · 차시표 편집 · 합계 vs 요구 시간 · 강사 후보 선택), W2 증빙 · 서류(서류 판단 · 정량 점수 · 실적 경고 · 참여인력), W3 제안서 본문(① 차별화 선택 · 목차/미배정 요구사항 ② 목차별 본문 · DB 태그 ③ 보고서), W4 통합(규격 신호등 · 못 채운 DB 태그), W5 숫자 · 사실 검증(분류별 건수 · 표시 항목), W6 제출 검수(보완 필요 · 서류 체크 · 고정 항목 · 규격 · 검수 승인/감수하고 승인 · 투찰 · 제출 완료). 담당 탭 오른쪽 **업무 Agent** 패널(초안 다시 만들기 · 작업 기록). 편집 · 작업 완료 표시는 그 담당자만.
+   - **③ 업무 리스트**: 내 업무 · 전체 진행(메모), 추가 업무(발주처 답변 반영 등 Agent가 더한 업무 + 사람이 추가, 본인 업무만 체크).
+   - **④ 발주처 질의**: 전화할 곳 · 질의 마감 · 통화 스크립트(문안 복사) · 질의 카드마다 통화 기록(일시 · 통화한 분 · 답변) → 영향받는 담당자 업무 자동 추가.
+   - **⑤ 제안 발표**: '발표 없음' 또는 일시 · 발표자 · 분위기 · 질문/답변.
+   - **⑥ 결과 · 회고**: 개찰 결과(나라장터 자동, 있을 때), 결과(수주 · 협상 결렬 · 수주 실패 · 유찰 · 공고 취소), 점수 공개(기술 · 가격 · 합계 · 순위만), 평가 의견 원문 · 잘된 점 · 아쉬운 점 → '결과 확정'이면 회고 Agent(A11)로 보내고 정리(고칠 것 · 강점 · 차별화 성과) → '회고 확인'.
+   - 화면은 Agent 결과를 `proposal_work/{공고}`(백엔드 `work_export.py`)에서 읽고, 누른 것은 `proposal_work_inputs`에 '요청'으로 남깁니다. 서버(`web_inputs.py`, 10분마다)가 Agent 명령으로 반영하면 '반영됨'·'실패(사유)'로 바뀌고 화면이 따라 바뀝니다.
 5. **자료 DB**
    - **자료 올리기**: 기밀 자료 확인 체크 뒤 파일 선택. 지금은 서버로 보내지 않습니다(저장소 연결 전). 새 자료는 서버의 위키 `inbox/`에 넣으면 backend `wiki_ingest.py`가 반영안을 만들고 사람이 승인합니다.
    - **보유 자료**: 위키 원본 문서(대외비 제외) 분류별 표 · 유효기간 · 상태(만료/만료 임박/원본 없음/확인 필요/보유).
@@ -61,7 +64,9 @@ Firebase 프로젝트 `factcheck-s05-e871f5`의 `(default)` DB입니다. 정합�
 | 참여 결정 | `proposal_decisions/{id}` (`대기` = 되돌림·자동 불참 취소) | 읽기·쓰기(삭제 불가). 서버 `web_inputs.py`가 파이프라인(검토표·공고 DB·STEP 03 ⑧)에 반영 |
 | 공고 직접 추가 요청 | `proposal_direct/{id}` | 읽기·만들기(링크·메모만), 결과는 서버가 씀 |
 | 담당자 업무 진행·최종 승인 | `proposal_tasks/{공고 id}` — `{notice, items:[{id, persona, status, by, at, memos:[{id, text, vis, by, role, at, edited}]}], final:{by, at, note, edited}\|null, log:[최근 100건], updatedAt}` (`vis`: `"all"` 또는 역할 목록). 트랜잭션으로 한 항목씩 고침 | 읽기·쓰기(삭제 불가) |
-| 제안 진행 기록 | `proposal_projects/{공고 id}` — `{notice, docs:{tech·price·pres·etc: {name, url, ver, by, at}}, pres:{mode, at, presenter, mood, qa:[{q,a}], by, updatedAt}, result:{outcome, hideScore, tech, price, rank, tags, reason, review, confirmed, by, at}, updatedAt, updatedBy}` | 읽기·쓰기(삭제 불가) |
+| 제안 진행 기록 | `proposal_projects/{공고 id}` — `{notice, docs:{tech·price·pres·etc: {name, url, ver, by, at}}, pres:{mode, at, presenter, mood, qa:[{q,a}], by, updatedAt}, result:{outcome(win·nego·lose·fail·cancel), scoreOpen, tech, price, rank, top, winner, amount, tags, review, good, bad, confirmed, by, at}, numcheck:{by, at, version, status}\|null, edit:{w1:{rows, instructors}, w3:{목차id: 본문}}, updatedAt, updatedBy}` | 읽기·쓰기(삭제 불가) |
+| Agent 작업 상태 | `proposal_work/{공고}` — 백엔드 `work_export.py`가 씀: `{notice, parts{04-1..04-4: {view, by, at, version}}, tasks, w1..w6, retro}` | 읽기만 |
+| 제안 진행 요청 | `proposal_work_inputs/{자동 id}` — `{notice, action(draft·reopen·complete·choose·answer·integrate·recheck·approve·mark·result·retro·retro_confirm), by{name, role}, at, payload, status:'요청'}` → 백엔드가 '반영됨'·'실패'와 `result`를 씀 | 만들기만 |
 | 발주처 문의(다음 단계) | `proposal_inquiries/{id}` | 읽기·쓰기(삭제 불가) |
 | 공고 원본·이력, 자격 검토·RFP 분석 전체, 알림, 동기화 기록 | `proposal_notices`, `proposal_qualifications`, `proposal_rfp_analyses`, `proposal_notifications`, `proposal_meta` | 막힘(백엔드만) |
 
