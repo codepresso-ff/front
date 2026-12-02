@@ -322,7 +322,18 @@ let toastT; function toast(msg) { document.querySelector(".toast")?.remove(); co
 function setSync(s, msg) { S.sync = s; document.getElementById("sync-dot").className = "dot" + (s === "on" ? " on" : s === "off" ? " off" : ""); document.getElementById("sync-txt").textContent = msg }
 
 
-// ---------- Firebase (Hosting의 /__/firebase/init.json으로 설정을 받음) ----------
+// ---------- Firebase ----------
+// 데이터(Firestore)와 로그인(Auth)은 factcheck-s05-e871f5 프로젝트에 있고, 화면은 다른 프로젝트
+// (codepressorunningmate)의 Hosting에서 서비스한다. 그래서 Hosting의 /__/firebase/init.json(서비스하는
+// 프로젝트의 설정)을 쓰지 않고 데이터 프로젝트의 웹 설정을 여기 고정한다(웹 설정 값은 공개돼도 되는 값).
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCHQ1o23msGiZKwts5PpKcJAbdGe7WHM8w",
+  appId: "1:82859339249:web:dc0f72f2af0d64575b6850",
+  authDomain: "factcheck-s05-e871f5.firebaseapp.com",
+  messagingSenderId: "82859339249",
+  projectId: "factcheck-s05-e871f5",
+  storageBucket: "factcheck-s05-e871f5.firebasestorage.app",
+};
 const V = "https://www.gstatic.com/firebasejs/11.10.0/";
 let FB = null;
 async function firebase() {
@@ -330,11 +341,7 @@ async function firebase() {
   const { initializeApp } = await import(V + "firebase-app.js");
   const A = await import(V + "firebase-auth.js");
   const F = await import(V + "firebase-firestore.js");
-  const res = await fetch("/__/firebase/init.json");
-  if (!res.ok) throw new Error("Firebase 설정을 받지 못했습니다(firebase serve 또는 Hosting 주소로 여세요)");
-  const config = await res.json();
-  if (!["localhost", "127.0.0.1"].includes(location.hostname)) config.authDomain = location.host;
-  const app = initializeApp(config);
+  const app = initializeApp(FIREBASE_CONFIG);
   FB = { A, F, auth: A.getAuth(app), db: F.getFirestore(app) };
   // 로컬 시험용: localhost 에서 ?emu 를 붙이면 에뮬레이터(auth 9099, firestore 8080)에 연결(실제 DB를 건드리지 않음)
   if (["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("emu")) {
