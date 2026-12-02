@@ -9,7 +9,7 @@
 
 ## 주소
 
-https://codepresso-proposal-v0.web.app (Firebase Hosting, 프로젝트 `factcheck-s05-e871f5`의 별도 사이트 `codepresso-proposal-v0`)
+https://codepressorunningmate.web.app (Firebase Hosting, 프로젝트 `codepressorunningmate`)
 
 ## 화면
 

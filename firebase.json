@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "site": "codepresso-proposal-v0",
+    "site": "codepressorunningmate",
     "public": "site",
     "ignore": [
       "firebase.json",
