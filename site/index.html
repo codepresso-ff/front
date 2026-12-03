@@ -808,12 +808,14 @@ async function applyWeekRule() {
       .catch(() => {}).finally(() => autoBusy.delete(k));
   }
 }
-// '적합 80×60% + 시급(D-9) 70×25% + 예산 100×15%' → 항목별 점수 (옛 형식 '마감(…)·재공고'도 읽음)
+// '적합도 100×60% + 결정 시급도(D-4) 100×25% + 예산 규모(1.6억 원) 54×15% = 93.1 · [재공고](…)' → 항목별 점수 (옛 형식 '적합·마감·예산·재공고'도 읽음)
 function priorityParts(detail) {
-  const out = [], rx = /(적합|시급|마감|예산|재공고)(?:\(([^)]*)\))?\s+(\d+(?:\.\d+)?)×(\d+)%/g; let m;
-  while ((m = rx.exec(detail || ""))) out.push({ name: { 적합: "적합도", 시급: "결정 시급도", 마감: "마감 임박도", 예산: "예산 규모", 재공고: "재공고" }[m[1]], note: m[2] || "", score: +m[3], w: +m[4], pts: Math.round(+m[3] * +m[4]) / 100 });
+  const out = [], rx = /(적합도|결정 시급도|예산 규모|적합|시급|마감|예산|재공고)(?:\(([^)]*)\))?\s+(\d+(?:\.\d+)?)×(\d+)%/g; let m;
+  const names = { 적합도: "적합도", 적합: "적합도", "결정 시급도": "결정 시급도", 시급: "결정 시급도", 마감: "마감 임박도", "예산 규모": "예산 규모", 예산: "예산", 재공고: "재공고" };
+  while ((m = rx.exec(detail || ""))) out.push({ name: names[m[1]], note: m[2] || "", score: +m[3], w: +m[4], pts: Math.round(+m[3] * +m[4]) / 100 });
   return out;
 }
+const priorityTag = detail => (String(detail || "").match(/\[재공고(?: 추정)?\]\(([^)]*)\)/) || [])[0]?.replace(/\]\(/, "] ").replace(/\)$/, "") || "";
 const pdoc = it => S.projects[key(it.id)] || {};
 const projects = () => S.data.list.filter(it => decisionOf(it) === "참여");
 function expiringDocs() {
@@ -1097,7 +1099,7 @@ function pickCard(it, rank) {
       el("div", {}, el("dt", { text: "제출 마감" }), el("dd", {}, md(it.deadline) + " · ", el("span", { style: "color:var(--red)", text: ddText(dd) })))),
     el("div", { class: "row" }, el("span", { class: "chip fill-ok", text: `자격 충족 ${q.충족}` }), el("span", { class: "chip fill-b", text: `확인필요 ${q.확인필요}` }),
       el("span", { class: "chip", text: `미충족 ${q.미충족}` }), el("span", { class: "chip fill-a", text: `${it.grade}등급` })),
-    it.priority_detail ? el("span", { class: "note", style: "font-size:12px", text: `우선순위 ${Math.round(it.priority)} = ${it.priority_detail}` }) : null,
+    it.priority_detail ? el("span", { class: "note", style: "font-size:12px", text: /=\s*[\d.]+/.test(it.priority_detail) ? it.priority_detail : `우선순위 ${Math.round(it.priority)} = ${it.priority_detail}` }) : null,
     el("b", { style: "font-size:12px;color:var(--ink-2)", text: "추천 근거" }), el("ul", {}, reasons.map(r => el("li", { text: r }))),
     risk ? el("span", { style: "font-size:13px;color:var(--amber);line-height:1.5", text: `확인필요 · ${risk}` }) : null,
     el("a", { href, style: "font-size:13px" }, "공고 상세 · 자격 검토표 보기"));
@@ -1252,7 +1254,8 @@ function decisionCard(it, d) {
       el("div", { class: "bigscore" }, el("b", { text: (it.fit ?? 0) >= FIT_MIN && it.priority != null ? Math.round(it.priority) : "-" }), el("span", { class: "note", style: "font-size:13px;padding-bottom:4px", text: "우선순위" }))),
     (it.fit ?? 0) >= FIT_MIN && parts.length ? el("div", { style: "display:flex;flex-direction:column;gap:6px" },
       el("span", { class: "note", text: `적합도 ${FIT_MIN}점 이상이라 우선순위를 매겼어요. 우선순위는 아래 ${parts.length}개 항목의 합이에요.` }),
-      el("dl", { class: "rows", style: "font-size:13px" }, parts.map(p => el("div", {}, el("dt", { text: `${p.name}${p.note ? ` (${p.note})` : ""} ${p.score}×${p.w}%` }), el("dd", { text: `${p.pts} / ${p.w}` })))))
+      el("dl", { class: "rows", style: "font-size:13px" }, parts.map(p => el("div", {}, el("dt", { text: `${p.name}${p.note ? ` (${p.note})` : ""} ${p.score}×${p.w}%` }), el("dd", { text: `${p.pts} / ${p.w}` })))),
+      priorityTag(it.priority_detail) ? el("span", { class: "note", style: "color:var(--amber)", text: priorityTag(it.priority_detail) }) : null)
       : el("span", { class: "note", text: (it.fit ?? 0) < FIT_MIN ? `적합도 ${FIT_MIN}점 미만이라 추천 순위에서 빠졌어요. 결정은 할 수 있어요.` : it.priority_detail || "" }),
     d.qualification?.recommendation ? el("dl", { class: "rows", style: "font-size:13px" }, el("div", {}, el("dt", { text: "자격 종합" }), el("dd", { text: d.qualification.recommendation })),
       it.caution ? el("div", {}, el("dt", { text: "주의" }), el("dd", { text: it.caution })) : null) : null);
