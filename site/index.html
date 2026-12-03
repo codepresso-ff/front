@@ -808,10 +808,10 @@ async function applyWeekRule() {
       .catch(() => {}).finally(() => autoBusy.delete(k));
   }
 }
-// '적합 80×50% + 마감(D-9) 100×20% + 예산 100×20% + 재공고 100×10%' → 항목별 점수
+// '적합 80×60% + 시급(D-9) 70×25% + 예산 100×15%' → 항목별 점수 (옛 형식 '마감(…)·재공고'도 읽음)
 function priorityParts(detail) {
-  const out = [], rx = /(적합|마감|예산|재공고)(?:\(([^)]*)\))?\s+(\d+(?:\.\d+)?)×(\d+)%/g; let m;
-  while ((m = rx.exec(detail || ""))) out.push({ name: { 적합: "적합도 반영", 마감: "마감 임박도", 예산: "예산", 재공고: "재공고" }[m[1]], note: m[2] || "", score: +m[3], w: +m[4], pts: Math.round(+m[3] * +m[4]) / 100 });
+  const out = [], rx = /(적합|시급|마감|예산|재공고)(?:\(([^)]*)\))?\s+(\d+(?:\.\d+)?)×(\d+)%/g; let m;
+  while ((m = rx.exec(detail || ""))) out.push({ name: { 적합: "적합도", 시급: "결정 시급도", 마감: "마감 임박도", 예산: "예산 규모", 재공고: "재공고" }[m[1]], note: m[2] || "", score: +m[3], w: +m[4], pts: Math.round(+m[3] * +m[4]) / 100 });
   return out;
 }
 const pdoc = it => S.projects[key(it.id)] || {};
@@ -1090,8 +1090,8 @@ function pickCard(it, rank) {
   const card = el("article", { class: "card tight pick" },
     el("div", { class: "pick-top" }, el("div", {}, el("div", { class: "row" }, el("span", { class: "chip fill-dark", text: `${rank}순위` }), el("span", { class: "note", style: "font-size:13px", text: it.org })),
       el("h3", { style: "line-height:1.45" }, el("a", { href, text: it.name }))),
-      el("div", { class: "score" }, el("b", { text: Math.round(it.priority ?? 0) }), el("span", { text: "우선순위" })),
-      el("div", { class: "score" }, el("b", { style: "color:var(--ink-2)", text: it.fit ?? "-" }), el("span", { text: "적합도" }))),
+      el("div", { class: "score" }, el("b", { style: "color:var(--ink-2)", text: it.fit ?? "-" }), el("span", { text: "적합도" })),
+      el("div", { class: "score" }, el("b", { text: Math.round(it.priority ?? 0) }), el("span", { text: "우선순위" }))),
     sm?.one_line ? el("p", { style: "margin:0;font-size:13px;line-height:1.6;color:var(--ink-2)", text: sm.one_line }) : null,
     el("dl", { class: "kv", style: "grid-template-columns:1fr 1fr" }, el("div", {}, el("dt", { text: "추정가격" }), el("dd", { text: won(it.budget) })),
       el("div", {}, el("dt", { text: "제출 마감" }), el("dd", {}, md(it.deadline) + " · ", el("span", { style: "color:var(--red)", text: ddText(dd) })))),
