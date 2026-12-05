@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>러닝메이트랩 제안 데스크</title>
+<link rel="icon" type="image/svg+xml" href="/brand/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
 <style>
@@ -98,7 +101,7 @@ tr.click { cursor: pointer } tr.click:hover td { background: var(--soft) } tr.di
 nav.side { flex: 1 1 232px; max-width: 100%; background: var(--paper); border-right: 1px solid var(--line); padding: 24px 16px; display: flex; flex-direction: column; gap: 28px }
 @media (min-width: 900px) { nav.side { max-width: 260px; position: sticky; top: 0; height: 100vh } }
 .logo { display: flex; align-items: center; gap: 10px; padding: 0 8px } .logo i { width: 32px; height: 32px; border-radius: 8px; background: var(--dark); color: var(--on-dark); display: flex; align-items: center; justify-content: center; font-weight: 700; font-style: normal }
-.logo b { font-size: 15px; display: block } .logo span { font-size: 12px; color: var(--mute) }
+.logo img { border-radius: 8px; box-shadow: 0 0 0 1px var(--line); flex: none } .logo b { font-size: 15px; display: block } .logo span { font-size: 12px; color: var(--mute) }
 .menu { display: flex; flex-direction: column; gap: 4px }
 .menu a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 8px; color: var(--ink-2); text-decoration: none }
 .menu a[aria-current="page"] { background: var(--accent-bg); color: var(--accent); font-weight: 600 }
@@ -259,7 +262,7 @@ ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column;
 
 <div class="app" id="main" hidden>
   <nav class="side" aria-label="주 메뉴">
-    <div class="logo"><i>P</i><div><b>제안 데스크</b><span>러닝메이트랩 제안 업무 통합</span></div></div>
+    <div class="logo"><img src="/brand/logo.svg" width="32" height="32" alt=""><div><b>제안 데스크</b><span>러닝메이트랩 제안 업무 통합</span></div></div>
     <div class="menu" id="menu"></div>
     <div class="me">
       <div class="who"><span class="av" id="me-av"></span><div style="flex-grow:1;min-width:0"><b id="who-name"></b><span class="note" id="who-desc"></span></div></div>
