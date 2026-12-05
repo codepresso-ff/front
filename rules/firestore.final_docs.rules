@@ -1,0 +1,35 @@
+// 제안 Agent · 최종 제출 문서 Firestore 규칙 조각
+//
+// 이 프로젝트(factcheck-s05-e871f5)의 Firestore 규칙은 정합성 확인 앱 저장소(ff/verify-app/firestore.rules)에서 배포합니다.
+// 아래 두 가지를 그 파일의 `match /databases/{database}/documents { … }` 안에 합쳐 배포하세요.
+//
+// ⚠ 1) 지금 proposal_* 를 여는 규칙이 있다면 두 컬렉션을 반드시 빼야 합니다.
+//      Firestore 규칙은 '하나라도 허용하면 허용'이라, 빼지 않으면 익명 사용자도 최종 문서 기록을 읽습니다.
+//      예:  allow read: if coll.matches('proposal_.*') && !(coll in ['proposal_final_docs', 'proposal_acl']) && request.auth != null;
+//
+//   2) 아래 조각을 더합니다.
+
+    // 대표 · 사업운영팀 매니저: Google 로그인 + 메일 확인 + 허용 목록(proposal_acl/finals.emails, 콘솔에서만 고침)
+    function finalViewer() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in get(/databases/$(database)/documents/proposal_acl/finals).data.emails;
+    }
+
+    // 최종 제출 문서 기록(파일은 Storage finals/…). 올린 사람 메일이 본인이어야 하고, 고치기 · 지우기는 서버만.
+    match /proposal_final_docs/{id} {
+      allow read: if finalViewer();
+      allow create: if finalViewer()
+        && request.resource.data.keys().hasOnly(['project', 'notice', 'title', 'kind', 'name', 'ver', 'path', 'size', 'contentType', 'by', 'at'])
+        && request.resource.data.kind in ['tech', 'price', 'pres', 'etc']
+        && request.resource.data.by.email == request.auth.token.email
+        && request.resource.data.path.matches('finals/[^/]+/' + request.resource.data.kind + '/[0-9]+_.+')
+        && request.resource.data.size is int && request.resource.data.size < 50 * 1024 * 1024;
+      allow update, delete: if false;
+    }
+
+    // 허용 메일 목록: 아무도 사이트에서 읽거나 쓰지 못함(콘솔 · 서버만)
+    match /proposal_acl/{id} {
+      allow read, write: if false;
+    }

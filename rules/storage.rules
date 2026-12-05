@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// 제안 Agent · Firebase Storage 규칙 (데이터 프로젝트 factcheck-s05-e871f5 의 기본 버킷)
+// 배포:  firebase deploy --only storage --project factcheck-s05-e871f5 --config rules/firebase.json
+// 처음 배포할 때 콘솔이 'Firestore 읽기 권한(교차 서비스 규칙)'을 허용할지 물으면 허용합니다(아래 firestore.get 때문).
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // 대표 · 사업운영팀 매니저: Google 로그인 + 메일 확인 + 허용 목록(Firestore proposal_acl/finals 의 emails 배열)
+    // 허용 목록은 콘솔에서만 고칩니다(사이트 · 익명 사용자는 읽기도 못 함).
+    function finalViewer() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in firestore.get(/databases/(default)/documents/proposal_acl/finals).data.emails;
+    }
+
+    // 최종 제출 문서: 대표 · 매니저만 읽고 올림. 이미 올린 파일을 고치거나 지우는 것은 서버(Admin SDK)만.
+    match /finals/{project}/{kind}/{file} {
+      allow read: if finalViewer();
+      allow create: if finalViewer()
+        && kind in ['tech', 'price', 'pres', 'etc']
+        && request.resource.size < 50 * 1024 * 1024
+        && file.matches('(?i)^[0-9]+_.+[.](hwpx|hwp|pdf|docx|pptx|xlsx|zip)$');
+      allow update, delete: if false;
+    }
+
+    // 서버가 만든 한글 초안 · 통합본(firestore_sync.work_files): 로그인한 사이트 사용자 읽기(제안 진행 화면과 같은 범위), 쓰기는 서버만.
+    match /work/{notice}/{file} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    match /{all=**} {
+      allow read, write: if false;
+    }
+  }
+}

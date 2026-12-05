@@ -48,6 +48,8 @@ https://codepressorunningmate.web.app (Firebase Hosting, 프로젝트 `codepress
 - 화면 테마: 왼쪽 아래(로그인 화면은 카드 위) `시스템 · 라이트 · 다크`. 고른 값은 브라우저에 저장됩니다.
 - 화면을 다시 그릴 때 입력 중인 글·커서는 유지하고, 한글 조합 중에는 다시 그리지 않습니다.
 - 역할 권한은 화면에서만 나누며 보안 장치가 아닙니다. 메모의 '볼 사람'도 화면에서만 가립니다.
+- **예외: 최종 제출 문서**(제안 진행 → 상태 탭)는 화면이 아니라 **규칙이 막습니다.** 대표 · 매니저 역할에서 'Google 계정으로 확인'을 누르고, 허용 메일(`proposal_acl/finals.emails`)이어야 파일을 올리고 내려받습니다. 파일은 Firebase Storage `finals/{공고}/…`, 기록은 `proposal_final_docs`. 올린 파일은 고치거나 지울 수 없고 새 판으로만 올라갑니다. 서버가 받아 다음 제안의 AI 초안 참고 자료로 씁니다.
+- 서버가 만든 한글 초안 · 통합본(`.hwpx`)은 Storage `work/{공고}/`에서 내려받습니다(본문 탭 ③ 보고서 · 통합 결과 탭). 본문 탭 ② 내용 구성에는 목차별 AI 초안이 보이고 '본문에 넣기'로 가져와 고칩니다.
 - 역할 이름은 백엔드 페르소나와 맞췄습니다: biz=사업운영팀 매니저(제안담당자), edu=교육기획팀장, admin=경영지원팀장.
 - 링크를 아는 사람은 공고 요약과 발주처 담당자 연락처(공개 공고 정보)를 볼 수 있습니다. 검색엔진 노출은 `X-Robots-Tag: noindex`로 막았습니다.
 
@@ -71,6 +73,11 @@ Firebase 프로젝트 `factcheck-s05-e871f5`의 `(default)` DB입니다. 정합�
 | 공고 원본·이력, 자격 검토·RFP 분석 전체, 알림, 동기화 기록 | `proposal_notices`, `proposal_qualifications`, `proposal_rfp_analyses`, `proposal_notifications`, `proposal_meta` | 막힘(백엔드만) |
 
 보안 규칙은 정합성 확인 앱의 규칙 파일(`ff/verify-app/firestore.rules`)에 `proposal_` 경로를 덧붙여 함께 배포합니다. **전체 허용 규칙(`match /{document=**}`)은 쓰지 마세요.** 정합성 확인 앱의 보호가 풀립니다.
+
+최종 제출 문서 규칙은 `rules/`에 있습니다.
+- `rules/storage.rules`: Storage 전체 규칙(`finals/` 대표 · 매니저만, `work/` 로그인 사용자 읽기, 나머지 막음). `firebase deploy --only storage --project factcheck-s05-e871f5 --config rules/firebase.json`
+- `rules/firestore.final_docs.rules`: 위 Firestore 규칙 파일에 합칠 조각. 기존 `proposal_.*` 읽기 규칙에서 `proposal_final_docs` · `proposal_acl`을 꼭 빼세요.
+- 처음 한 번: Authentication에서 Google 로그인 사용 · 승인된 도메인에 `codepressorunningmate.web.app` 추가, Firestore에 `proposal_acl/finals` 문서(`emails` 배열) 만들기. Storage를 처음 켤 때 요금제를 Blaze로 바꾸라고 할 수 있습니다(쓰는 양은 무료 사용량 안).
 
 ## 배포
 

@@ -166,6 +166,7 @@ ol.steps li.done { color: var(--ink) } ol.steps li.done i { background: var(--ok
 ol.steps li.cur { background: var(--accent-bg); color: var(--ink); font-weight: 700 } ol.steps li.cur i { background: var(--accent); color: #fff }
 .docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px }
 .slot { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 10px; border: 1px dashed #C3C9D3; background: var(--soft-2) } .slot.has { border: 1px solid var(--ok-line); background: var(--ok-bg) }
+.aibox { border: 1px solid var(--line, #DDE2EA); border-radius: 10px; padding: 10px 12px; background: var(--soft-2) } .aibox summary { cursor: pointer; font-weight: 600; font-size: 13px } .aibox > * + * { margin-top: 8px }
 .slot .t { font-size: 13px; font-weight: 600; color: var(--ink-2) } .slot .f { display: flex; align-items: center; gap: 10px } .slot .f b { overflow-wrap: anywhere }
 .qa { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--soft-2) }
 .qa label { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; font-weight: 700 } .qa label.q { color: var(--accent) } .qa textarea { min-height: 40px }
@@ -287,7 +288,7 @@ const ACCOUNTS = {
 const PREFIX = "proposal_";  // 백엔드 firestore_sync의 컬렉션 접두어
 const S = { account: null, data: null, decisions: {}, tasks: {}, projects: {}, direct: {}, work: {}, winputs: [], detailTab: "summary", addOpen: false, facts: null, logs: [], company: null,
   bidStatus: "all", bidHideLow: false, bidQuery: "", libCat: "all", agreed: false, factFilter: { owner: "전체", state: "미완료" }, factMore: false, coTab: "info",
-  coFilter: "all", coQuery: "", openP: {}, editing: null, pending: false, sync: "loading", drafts: {}, fdec: {}, unsubs: [] };
+  coFilter: "all", coQuery: "", openP: {}, editing: null, pending: false, sync: "loading", drafts: {}, fdec: {}, unsubs: [], finals: { state: "idle", items: [] } };
 const canDecide = () => ["ceo", "biz", "all"].includes(S.account);   // 참여 결정: 대표 · 사업운영팀 매니저
 const canApprove = () => ["ceo", "biz", "all"].includes(S.account); // 최종 수치 검수: 대표 · 사업운영팀 매니저(IA 권한표)
 const canEditProject = () => ["ceo", "biz", "all"].includes(S.account);
@@ -344,11 +345,12 @@ async function firebase() {
   const { initializeApp } = await import(V + "firebase-app.js");
   const A = await import(V + "firebase-auth.js");
   const F = await import(V + "firebase-firestore.js");
+  const ST = await import(V + "firebase-storage.js");
   const app = initializeApp(FIREBASE_CONFIG);
-  FB = { A, F, auth: A.getAuth(app), db: F.getFirestore(app) };
+  FB = { A, F, ST, auth: A.getAuth(app), db: F.getFirestore(app), storage: ST.getStorage(app) };
   // 로컬 시험용: localhost 에서 ?emu 를 붙이면 에뮬레이터(auth 9099, firestore 8080)에 연결(실제 DB를 건드리지 않음)
   if (["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("emu")) {
-    A.connectAuthEmulator(FB.auth, "http://127.0.0.1:9099", { disableWarnings: true }); F.connectFirestoreEmulator(FB.db, "127.0.0.1", 8080) }
+    A.connectAuthEmulator(FB.auth, "http://127.0.0.1:9099", { disableWarnings: true }); F.connectFirestoreEmulator(FB.db, "127.0.0.1", 8080); ST.connectStorageEmulator(FB.storage, "127.0.0.1", 9199) }
   return FB;
 }
 
@@ -708,7 +710,8 @@ async function login(account) {
     toast("들어가지 못했습니다: " + (e.code || e.message));
   }
 }
-function logout() { store.set("account", ""); S.account = null; S.unsubs.forEach(u => u()); S.unsubs = []; location.hash = ""; showLogin() }
+function logout() { firebase().then(({ A, auth }) => { if (auth.currentUser && !auth.currentUser.isAnonymous) A.signOut(auth) }).catch(() => {}); S.finals = { state: "idle", items: [] };
+  store.set("account", ""); S.account = null; S.unsubs.forEach(u => u()); S.unsubs = []; location.hash = ""; showLogin() }
 
 // ---------- 데이터 ----------
 async function loadData() {
@@ -1753,6 +1756,13 @@ function w3View(it, w) {
     const ed = s ? el("section", { class: "card" }, el("h3", { text: s.title }), s.guide ? el("p", { class: "note", text: "작성 지침: " + s.guide }) : null,
       s.requirements?.length ? chips(s.requirements.map(r => ({ text: `${r.id} ${r.text.slice(0, 24)}…`, title: r.text })), "fill-a") : null,
       s.tags?.length ? el("div", { class: "row" }, el("span", { class: "note", text: "DB 태그:" }), chips(s.tags.map(t => `{{db:${t}}}`), "fill-c")) : null,
+      s.ai ? el("details", { class: "aibox", open: !body(s.id).trim() || null },
+        el("summary", { text: `AI 초안${v.ai?.refs?.length ? " · 참고한 지난 최종본: " + v.ai.refs.join(", ") : ""}` }),
+        el("div", { class: "note", style: "white-space:pre-wrap", text: s.ai }),
+        s.ai_todo?.length ? el("ul", { class: "plain note" }, s.ai_todo.map(t => el("li", { text: "확인: " + t }))) : null,
+        el("p", { class: "note", text: "숫자는 {{db:키}} 태그로만 들어가 있어요. [확인 필요: …]는 근거를 찾지 못한 숫자라 지우거나 태그로 바꿔 주세요." }),
+        own ? el("button", { class: "btn sm", onclick: () => { if (body(s.id).trim() && !confirm("지금 쓴 본문을 AI 초안으로 바꿀까요?")) return; S.drafts[bk][s.id] = s.ai; render() } }, "AI 초안을 본문에 넣기") : null) :
+        v.ai?.error ? el("p", { class: "note", text: "AI 초안을 만들지 못했어요 · 규칙 기반 뼈대로 써 주세요." }) : null,
       (() => { const ta = el("textarea", { "data-k": `w3:${it.id}:${s.id}`, rows: 12, disabled: !own || null, placeholder: "본문. 회사 숫자는 {{db:키}} 태그로 쓰면 통합 때 자료 DB 확정값으로 채워요" });
         ta.value = body(s.id); ta.addEventListener("input", () => { S.drafts[bk][s.id] = ta.value }); return ta })(),
       own ? el("div", { class: "row" }, el("button", { class: "btn sm", disabled: S.sync !== "on" || null, onclick: () => saveProject(it, { edit: { ...(pdoc(it).edit || {}), w3: { ...e, ...S.drafts[bk], by: me(), at: new Date().toISOString() } } }, "본문을 임시 저장했어요.") }, "임시 저장"),
@@ -1760,8 +1770,10 @@ function w3View(it, w) {
     out.push(el("div", { class: "w3split" }, list, el("div", { class: "mainc" }, ed)));
   } else {
     const filled = (v.sections || []).filter(s => body(s.id).trim()).length;
-    out.push(el("section", { class: "card" }, el("h3", { text: "보고서(.docx)" }), el("p", { text: `본문이 있는 목차 ${filled} / ${(v.sections || []).length}` }),
-      el("p", { class: "note", text: "작업 완료 표시를 누르면 목차별 본문이 서버로 넘어가요. 세 명이 모두 완료하면 통합(A08)이 커리큘럼 표(W1) · 참여인력표(W2)와 합쳐 .docx를 만들어요. 본문이 빈 목차는 '[작성 필요]'로 들어가요." }),
+    out.push(el("section", { class: "card" }, el("h3", { text: "보고서(한글 .hwpx)" }), el("p", { text: `본문이 있는 목차 ${filled} / ${(v.sections || []).length}` }),
+      v.hwpx ? el("div", { class: "row" }, hwpxButton(v.hwpx, "한글 초안 내려받기"), el("span", { class: "note", text: `목차마다 '작성할 내용' 칸이 있어요${v.template ? " · 서식: " + v.template : ""}` })) : null,
+      v.pages?.min ? el("p", { class: "note", text: `분량 기준: 최소 ${v.pages.min}쪽${v.pages.max ? ` · 최대 ${v.pages.max}쪽` : ""}${v.pages.body_estimate ? ` · AI 초안 본문 약 ${v.pages.body_estimate}쪽` : ""} — 통합 · 제출 검수에서 다시 세요.` }) : null,
+      el("p", { class: "note", text: "작업 완료 표시를 누르면 목차별 본문이 서버로 넘어가요. 세 명이 모두 완료하면 통합(A08)이 커리큘럼 표(W1) · 참여인력표(W2)와 합쳐 한글(.hwpx) 파일을 만들어요. 본문이 빈 목차는 '[작성 필요]'로 들어가요." }),
       el("a", { class: "btn sm", href: projHref(it, "w4") }, "통합 결과 보기")));
   }
   return out;
@@ -1779,7 +1791,8 @@ function w4View(it, w) {
       el("div", { class: "wcards" }, (v.spec || []).map(x => { const [m, c] = sig(x.ok); return el("div", { class: "wcard" }, el("span", { class: "chip " + c, text: `${m} ${x.item}` }), el("span", { class: "note", text: x.value }), el("span", { class: "note", text: "규격: " + x.rule })) })),
       v.db_missing?.length ? el("div", { class: "unassigned" }, el("b", { text: `못 채운 회사 숫자 ${v.db_missing.length}개` }), el("ul", { class: "plain" }, v.db_missing.map(x => el("li", {}, x + " ", el("a", { href: "#/library/check", style: "font-size:12px" }, "자료 DB로"))))) : el("p", { class: "note", text: "DB 태그를 모두 채웠어요." }),
       v.notes?.length ? el("ul", { class: "plain note" }, v.notes.map(n => el("li", { text: n }))) : null,
-      el("p", { class: "note", style: "margin:0", text: ".docx 내려받기는 파일 저장소 연결 뒤에 열려요(지금은 서버 step04/04-4_통합 폴더)." }));
+      v.hwpx ? el("div", { class: "row" }, hwpxButton(v.hwpx, `한글 통합본 v${v.version} 내려받기`), el("span", { class: "note", text: v.template ? `서식: ${v.template}` : "" })) : null,
+      el("p", { class: "note", style: "margin:0", text: "한글에서 열어 세부 내용 · 표지를 다듬은 뒤, 제출한 최종본은 '최종 제출 문서'에 올려 주세요. 다음 제안의 AI 초안이 참고해요." }));
   }
   return sec;
 }
@@ -1836,33 +1849,83 @@ function inp(dk, obj, field, attrs) {
   n.value = obj[field] ?? ""; n.addEventListener("input", () => { obj[field] = n.value; if (attrs?.live) render() }); return n;
 }
 const DOC_SLOTS = [["tech", "기술 제안서 (최종)"], ["price", "가격 제안서"], ["pres", "발표 자료"], ["etc", "기타 제출 서류"]];
+// ---------- 최종 제출 문서: 파일은 Firebase Storage finals/{공고}/…, 기록은 proposal_final_docs ----------
+// 대표 · 사업운영팀 매니저만 봅니다. 화면에서 가리는 것이 아니라 규칙(firestore.rules · storage.rules)이 막습니다:
+// Google 로그인 + 허용 메일(proposal_acl/finals.emails)만 읽고 올릴 수 있고, 고치거나 지우는 것은 서버만 합니다.
+// 서버(finals_corpus.py)가 올린 파일을 받아 텍스트로 바꿔, 다음 제안의 AI 초안 · 한글 서식 참고로 씁니다.
+const FINAL_ROLES = ["ceo", "biz", "all"];
+const FINAL_EXT = /\.(hwpx|hwp|pdf|docx|pptx|xlsx|zip)$/i, FINAL_MAX = 50 * 1024 * 1024;
+const googleUser = () => { const u = FB?.auth?.currentUser; return u && !u.isAnonymous && u.providerData.some(p => p.providerId === "google.com") ? u : null };
+async function googleIn() {
+  const { A, auth } = await firebase();
+  const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
+  try { await A.signInWithPopup(auth, p); S.finals = { state: "idle", items: [] }; render() }
+  catch (e) { if (e.code !== "auth/popup-closed-by-user") toast("Google 로그인을 못 했어요: " + (e.code || e.message)) }
+}
+async function loadFinals(it) {
+  const { F, db } = await firebase();
+  S.finals = { state: "loading", items: [], for: it.id };
+  try {
+    const snap = await F.getDocs(F.query(F.collection(db, PREFIX + "final_docs"), F.where("project", "==", it.id)));
+    const items = []; snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+    S.finals = { state: "ok", items, for: it.id };
+  } catch (e) { S.finals = { state: e.code === "permission-denied" ? "denied" : "error", items: [], for: it.id, err: e.code || e.message } }
+  render();
+}
+async function uploadFinal(it, slot, file, ver) {
+  if (!FINAL_EXT.test(file.name)) return toast("한글 · PDF · 워드 · 파워포인트 · 엑셀 · ZIP 파일만 올릴 수 있어요.");
+  if (file.size > FINAL_MAX) return toast("50MB 이하 파일만 올릴 수 있어요.");
+  const { F, ST, db, storage, auth } = await firebase(), u = auth.currentUser;
+  const safe = file.name.replace(/[\\/:*?"<>|#\[\]\x00-\x1f]/g, "_").slice(-120);
+  const path = `finals/${it.id}/${slot}/${Date.now()}_${safe}`;
+  S.pending = true; render();
+  try {
+    await ST.uploadBytes(ST.ref(storage, path), file, { contentType: file.type || "application/octet-stream" });
+    await F.addDoc(F.collection(db, PREFIX + "final_docs"), { project: it.id, notice: it.id, title: it.name || "", kind: slot, name: file.name, ver, path,
+      size: file.size, contentType: file.type || "", by: { name: me(), role: S.account, email: u.email }, at: new Date().toISOString() });
+    toast(`${file.name}을 올렸어요. 서버가 받아 다음 제안의 AI 초안 참고 자료로 써요.`);
+  } catch (e) { toast("올리지 못했어요: " + (e.code || e.message)) }
+  S.pending = false; await loadFinals(it);
+}
+async function openStorage(path) {
+  try { const { ST, storage } = await firebase(); window.open(await ST.getDownloadURL(ST.ref(storage, path)), "_blank", "noopener") }
+  catch (e) { toast(e.code === "storage/object-not-found" ? "아직 서버가 파일을 올리지 않았어요. 잠시 뒤 다시 눌러 주세요." : "내려받지 못했어요: " + (e.code || e.message)) }
+}
+const hwpxButton = (path, label) => el("button", { class: "btn sm", onclick: () => openStorage(path) }, icon("file", 16), label);
 function docsCard(it, pr) {
-  const ed = canEditProject(), docs = pr.docs || {}, sec = el("section", { class: "card" },
-    el("div", { class: "head" }, el("h3", { text: "최종 제출 문서" }), el("span", { class: "note", text: "제출한 그대로의 최종본을 등록해 두면 회고 · 다음 제안에서 참고해요" })));
+  const sec = el("section", { class: "card" },
+    el("div", { class: "head" }, el("h3", { text: "최종 제출 문서" }), el("span", { class: "note", text: "제출한 그대로의 최종본을 올려 두면 회고 · 다음 제안의 AI 초안이 참고해요 · 대표 · 매니저만 봄" })));
+  if (!FINAL_ROLES.includes(S.account)) { sec.append(el("p", { class: "locked", text: "최종 제출 문서는 대표 · 사업운영팀 매니저만 볼 수 있어요." })); return sec }
+  const gu = googleUser();
+  if (!gu) {
+    sec.append(el("p", { class: "note", text: "최종 제안서는 회사 Google 계정으로 한 번 더 확인해요. 허용된 대표 · 매니저 메일만 열려요." }),
+      el("button", { class: "btn sm dark", onclick: googleIn }, "Google 계정으로 확인"));
+    return sec;
+  }
+  if (S.finals.for !== it.id || S.finals.state === "idle") { if (S.finals.state !== "loading") loadFinals(it); sec.append(el("p", { class: "note", text: "불러오는 중…" })); return sec }
+  if (S.finals.state === "loading") { sec.append(el("p", { class: "note", text: "불러오는 중…" })); return sec }
+  if (S.finals.state !== "ok") {
+    sec.append(el("p", { class: "locked", text: S.finals.state === "denied" ? `${gu.email} 계정에는 최종 문서 권한이 없어요. 허용 메일은 관리자가 정해요.` : `불러오지 못했어요(${S.finals.err}).` }),
+      el("button", { class: "linkbtn", onclick: googleIn }, "다른 Google 계정으로"));
+    return sec;
+  }
   const grid = el("div", { class: "docs" });
   for (const [slot, name] of DOC_SLOTS) {
-    const cur = docs[slot], dk = `doc:${it.id}:${slot}`, editing = S.editing === dk;
-    const box = el("div", { class: "slot" + (cur?.name && !editing ? " has" : "") }, el("span", { class: "t", text: name }));
-    if (cur?.name && !editing) {
-      box.append(el("div", { class: "f" }, icon("file", 20), el("div", { style: "display:flex;flex-direction:column;min-width:0" }, el("b", { text: cur.name }),
-        el("span", { class: "note", text: `v${cur.ver || 1} · ${when(cur.at)} ${cur.by}` }))),
-        cur.url ? el("a", { href: https(cur.url) || "#", target: "_blank", rel: "noopener", style: "font-size:13px" }, "보관 위치 열기 ↗") : null,
-        ed ? el("button", { class: "linkbtn", style: "align-self:flex-start", onclick: () => { S.editing = dk; render() } }, "새 버전 등록") : null);
-    } else if (ed) {
-      const f = pdraft(it, "doc-" + slot, { name: "", url: "" });
-      const file = el("input", { type: "file", class: "sr", onchange: e => { const x = e.target.files[0]; if (x) { f.name = x.name; render() } } });
-      box.append(el("label", { class: "btn sm", style: "position:relative" }, icon("up", 16), f.name ? "다른 파일 고르기" : "파일 고르기", file),
-        f.name ? el("span", { style: "font-size:13px;font-weight:600;overflow-wrap:anywhere", text: f.name }) : null,
-        inp(dk, f, "url", { type: "url", ph: "보관 위치 링크(사내 드라이브 등, 선택)" }),
-        el("div", { class: "row" }, el("button", { class: "btn sm dark", disabled: !f.name || S.sync !== "on", onclick: async () => {
-          const next = { name: f.name, url: (f.url || "").trim(), by: me(), at: new Date().toISOString(), ver: (cur?.ver || 0) + 1 };
-          if (await saveProject(it, { docs: { ...docs, [slot]: next } }, `${name}를 등록했어요.`)) { clearPd(it, "doc-" + slot); S.editing = null } } }, "등록"),
-          editing ? el("button", { class: "linkbtn", onclick: () => { clearPd(it, "doc-" + slot); S.editing = null; render() } }, "취소") : null));
-    } else box.append(el("span", { class: "note", text: "아직 없어요" }));
+    const vers = S.finals.items.filter(x => x.kind === slot).sort((a, b) => (b.ver || 0) - (a.ver || 0) || String(b.at).localeCompare(String(a.at)));
+    const cur = vers[0], old = pr.docs?.[slot];
+    const box = el("div", { class: "slot" + (cur ? " has" : "") }, el("span", { class: "t", text: name }));
+    if (cur) box.append(el("div", { class: "f" }, icon("file", 20), el("div", { style: "display:flex;flex-direction:column;min-width:0" }, el("b", { text: cur.name }),
+        el("span", { class: "note", text: `v${cur.ver || 1} · ${when(cur.at)} ${cur.by?.name || ""}${vers.length > 1 ? ` · 이전 판 ${vers.length - 1}개` : ""}` }),
+        el("span", { class: "note", text: cur.server?.status ? `서버 반영: ${cur.server.status}` : "서버 반영 대기(10분 안)" }))),
+      el("button", { class: "linkbtn", style: "align-self:flex-start", onclick: () => openStorage(cur.path) }, "내려받기"));
+    else if (old?.name) box.append(el("span", { class: "note", text: `예전 기록(파일 없음): ${old.name} v${old.ver || 1}` }));
+    else box.append(el("span", { class: "note", text: "아직 없어요" }));
+    const file = el("input", { type: "file", class: "sr", accept: ".hwpx,.hwp,.pdf,.docx,.pptx,.xlsx,.zip", disabled: S.pending || null,
+      onchange: e => { const x = e.target.files[0]; if (x && confirm(`${name}로 '${x.name}'을 올릴까요? 올린 파일은 고치거나 지울 수 없고 새 판으로만 올라가요.`)) uploadFinal(it, slot, x, (cur?.ver || 0) + 1); e.target.value = "" } });
+    box.append(el("label", { class: "btn sm", style: "position:relative" }, icon("up", 16), cur ? "새 버전 올리기" : "파일 올리기", file));
     grid.append(box);
   }
-  sec.append(grid, el("p", { class: "note", text: "지금은 파일 이름 · 버전 · 보관 위치만 기록해요. 파일 자체를 올리는 저장소는 다음 단계에서 연결해요." }));
-  if (!ed) sec.append(el("p", { class: "locked", text: "최종 문서는 제안담당자 · 대표가 등록해요." }));
+  sec.append(grid, el("p", { class: "note", text: `${gu.email}로 확인됨 · 한글 · PDF · 워드 등 50MB 이하 · 올린 파일은 서버만 지울 수 있어요.` }));
   return sec;
 }
 function presCard(it, pr) {
